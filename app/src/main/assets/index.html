@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050b18">
+<title>GOLD SIGNAL PRO AI</title>
+<style>
+:root{--bg:#050b18;--panel:#0b1730;--line:#174477;--blue:#20aaff;--gold:#ffc928;--green:#19e58a;--red:#ff4968;--muted:#91a8c8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 5%,#102b55 0,#050b18 42%);color:#eff7ff;font:14px system-ui,Arial,sans-serif}
+.wrap{max-width:980px;margin:auto;padding:14px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{font-weight:900;font-size:clamp(21px,5vw,34px);letter-spacing:1px;color:var(--gold);text-shadow:0 0 15px #ffb00088}.brand span{color:#4dbaff}.sub{color:var(--muted);font-size:12px}.pill{border:1px solid #1c9c69;color:var(--green);border-radius:30px;padding:7px 12px;font-weight:800;background:#06271d}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.panel{background:linear-gradient(145deg,#102342,#081327);border:1px solid var(--line);border-radius:16px;padding:13px;box-shadow:0 8px 28px #0005}
+.wide{grid-column:1/-1}.label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}.value{font-size:23px;font-weight:850;margin-top:5px}.gold{color:var(--gold)}.blue{color:var(--blue)}.green{color:var(--green)}.red{color:var(--red)}
+.tabs{display:flex;gap:8px;margin-top:12px}.tab,button,select{background:#0b1c36;color:#eaf5ff;border:1px solid #23609b;border-radius:10px;padding:10px 12px;font-weight:750}.tab.active{background:#15385d;border-color:var(--gold);color:var(--gold)}
+.signal{font-size:clamp(22px,6vw,34px);font-weight:950;color:var(--gold);text-align:center;padding:13px 0;text-shadow:0 0 14px #ffbd3d66}.center{text-align:center}.muted{color:var(--muted)}.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.metric{background:#071226;border-radius:10px;padding:10px}.metric b{display:block;margin-top:5px;font-size:17px}
+canvas{width:100%;height:190px;display:block;background:#071226;border-radius:12px;margin-top:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.primary{background:linear-gradient(90deg,#075d9e,#087ac1);border:0}.danger{background:#541528;border:1px solid #ff4968;color:#fff}.notice{font-size:11px;line-height:1.5;color:#9fb3d0}.statusdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;box-shadow:0 0 9px var(--green)}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.wide{grid-column:span 2}.chart{grid-column:span 2}.metrics{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top">
+  <div><div class="brand">GOLD SIGNAL <span>PRO AI</span></div><div class="sub">Smart Trading Dashboard • Versi prototipe</div></div>
+  <div class="pill"><span class="statusdot"></span>ANTARMUKA AKTIF</div>
+ </div>
+ <div class="tabs"><button class="tab active" onclick="asset('XAUUSD',this)">XAUUSD</button><button class="tab" onclick="asset('BTCUSD',this)">BTCUSD</button><button class="tab" onclick="asset('M1',this)">TIMEFRAME M1</button></div>
+ <div class="grid">
+  <section class="panel"><div class="label">Instrumen dipilih</div><div class="value gold" id="symbol">XAUUSD</div><div class="sub">Harga contoh / simulasi</div></section>
+  <section class="panel"><div class="label">Mode bot</div><select id="mode" style="width:100%;margin-top:8px"><option>Semi-otomatis</option><option>Full otomatis (demo saja)</option></select><div class="sub" style="margin-top:7px">Belum terhubung ke broker</div></section>
+  <section class="panel wide chart"><div class="row"><b>Grafik harga simulasi</b><span class="label">M1 • DATA DEMO</span></div><canvas id="chart" width="800" height="220"></canvas></section>
+  <section class="panel wide"><div class="label">Analisis sinyal</div><div class="signal" id="signal">BELUM ADA SINYAL</div><div class="center muted" id="explain">Menunggu data pasar sungguhan dan konfirmasi strategi.</div><div class="metrics" style="margin-top:12px"><div class="metric"><span class="label">EMA 50 / 200</span><b id="ema">Menunggu</b></div><div class="metric"><span class="label">RSI</span><b id="rsi">—</b></div><div class="metric"><span class="label">MACD</span><b id="macd">—</b></div><div class="metric"><span class="label">Volume</span><b id="vol">—</b></div></div></section>
+  <section class="panel wide"><div class="label">Manajemen risiko</div><div class="metrics"><div class="metric"><span class="label">Stop Loss</span><b>Wajib</b></div><div class="metric"><span class="label">Take Profit</span><b>Wajib</b></div><div class="metric"><span class="label">Risk : Reward</span><b>Target 1 : 2</b></div><div class="metric"><span class="label">Martingale</span><b class="green">Nonaktif</b></div></div></section>
+  <section class="panel"><div class="label">Status sistem</div><div class="value blue" id="botstatus">PROTOTIPE</div><div class="sub">Tampilan berjalan lokal di HP</div></section>
+  <section class="panel"><div class="label">Performa</div><div class="value">Belum ada</div><div class="sub">Win rate belum dihitung</div></section>
+  <section class="panel wide"><div class="label">Kontrol</div><div class="actions" style="margin-top:10px"><button class="primary" onclick="scan()">UJI TAMPILAN SINYAL</button><button class="danger" onclick="stop()">STOP / RESET</button></div><p class="notice" id="message">Tombol uji hanya menampilkan contoh status; tidak membuka transaksi.</p></section>
+ </div>
+ <p class="notice" style="margin:14px 2px">PENTING: Ini baru prototipe antarmuka dengan angka dan grafik simulasi. Belum menerima harga live, belum memakai AI, dan belum terhubung ke Exness/MT5. Jangan gunakan untuk mengambil keputusan trading atau memasukkan kredensial akun.</p>
+</div>
+<script>
+let selected='XAUUSD', tick=0, stopped=false;
+function asset(s,el){if(s==='M1')return;selected=s;document.getElementById('symbol').textContent=s;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));if(el)el.classList.add('active');draw()}
+function draw(){const c=document.getElementById('chart'),x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);x.strokeStyle='#18375c';x.lineWidth=1;for(let i=1;i<8;i++){x.beginPath();x.moveTo(i*w/8,0);x.lineTo(i*w/8,h);x.stroke()}for(let j=1;j<5;j++){x.beginPath();x.moveTo(0,j*h/5);x.lineTo(w,j*h/5);x.stroke()}let p=110;x.strokeStyle='#21b5ff';x.lineWidth=3;x.beginPath();for(let i=0;i<65;i++){p+=Math.sin(i*.63)*3+(Math.random()-.48)*8;let yy=Math.max(18,Math.min(h-18,110-p));let xx=i*w/64;if(i===0)x.moveTo(xx,yy);else x.lineTo(xx,yy)}x.stroke();x.fillStyle='#9ab4d4';x.font='13px Arial';x.fillText('SIMULASI — BUKAN HARGA LIVE',12,20)}
+function scan(){stopped=false;document.getElementById('signal').textContent='BELUM ADA SINYAL';document.getElementById('explain').textContent='Uji berhasil: prototipe tidak mengirim order.';document.getElementById('botstatus').textContent='UJI SELESAI';document.getElementById('message').textContent='Aman: tidak ada transaksi yang dibuka. Integrasi live belum dibuat.';document.getElementById('rsi').textContent='—';document.getElementById('ema').textContent='Menunggu';document.getElementById('macd').textContent='—';document.getElementById('vol').textContent='—';draw()}
+function stop(){stopped=true;document.getElementById('signal').textContent='BOT DIHENTIKAN';document.getElementById('explain').textContent='Semua fungsi uji dihentikan.';document.getElementById('botstatus').textContent='STOP';document.getElementById('message').textContent='Prototipe berhenti. Tidak ada transaksi aktif.'}
+draw();
+</script>
+</body></html>
