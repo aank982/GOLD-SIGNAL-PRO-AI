@@ -1,3 +1,4 @@
+
 package com.goldsignalpro.ai;
 
 import android.app.Activity;
@@ -5,6 +6,8 @@ import android.os.Bundle;
 import android.webkit.WebView;
 import android.webkit.WebSettings;
 import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
@@ -18,8 +21,11 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
 
         webView.setWebViewClient(new WebViewClient());
+        webView.setWebChromeClient(new WebChromeClient());
+
         webView.loadUrl("file:///android_asset/index.html");
     }
 }
