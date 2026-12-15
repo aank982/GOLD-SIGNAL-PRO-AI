@@ -6,154 +6,202 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GOLD SIGNAL PRO AI</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  padding: 18px;
-  background: #101522;
-  color: white;
-  font-family: Arial;
+*{box-sizing:border-box}
+body{
+ margin:0;padding:16px;background:#101522;
+ color:white;font-family:Arial,sans-serif
 }
-h1 {
-  color: #f5c542;
-  text-align: center;
-  font-size: 24px;
+h1{text-align:center;color:#f5c542;font-size:23px}
+.sub{text-align:center;color:#aab3c5;font-size:13px}
+.card{
+ background:#202a3b;padding:16px;
+ margin:15px 0;border-radius:13px
 }
-.sub {
-  text-align: center;
-  color: #aab3c5;
+.name{color:#c4cede;font-size:15px}
+.price{font-size:26px;color:#f5c542;margin:12px 0}
+.info{font-size:13px;color:#b8c3d5;line-height:1.8}
+.signal{
+ text-align:center;font-size:20px;
+ font-weight:bold;margin:15px 0;color:#f5c542
 }
-.card {
-  background: #202a3b;
-  padding: 20px;
-  margin: 18px 0;
-  border-radius: 14px;
+button{
+ width:100%;padding:15px;border:0;
+ border-radius:10px;background:#dcae28;
+ font-size:16px;font-weight:bold
 }
-.name { color: #c4cede; }
-.price {
-  font-size: 27px;
-  font-weight: bold;
-  color: #f5c542;
-  margin: 14px 0;
-}
-.info {
-  font-size: 12px;
-  color: #aab3c5;
-}
-button {
-  width: 100%;
-  padding: 15px;
-  background: #dcae28;
-  color: #111;
-  border: 0;
-  border-radius: 10px;
-  font-size: 16px;
-  font-weight: bold;
-}
-.status {
-  text-align: center;
-  margin: 15px;
-  color: #75e6a1;
-}
-.note {
-  font-size: 12px;
-  color: #aab3c5;
-  line-height: 1.6;
-  margin-top: 20px;
-}
+.note{font-size:12px;color:#aab3c5;line-height:1.6}
 </style>
 </head>
 <body>
 
 <h1>GOLD SIGNAL PRO AI</h1>
-<div class="sub">LIVE MARKET PRICE MONITOR</div>
+<div class="sub">MARKET ANALYSIS - TIMEFRAME M1</div>
 
 <div class="card">
-  <div class="name">BITCOIN / USD</div>
-  <div class="price" id="btc">$ --</div>
-  <div class="info" id="btcTime">Menunggu data...</div>
+ <div class="name">BITCOIN / USD</div>
+ <div class="price" id="btcPrice">$ --</div>
+ <div class="info" id="btcInfo">Menunggu data...</div>
+ <div class="signal" id="btcSignal">BELUM ADA SINYAL</div>
 </div>
 
 <div class="card">
-  <div class="name">GOLD / USD</div>
-  <div class="price" id="gold">$ --</div>
-  <div class="info" id="goldTime">Menunggu data...</div>
+ <div class="name">GOLD / USD</div>
+ <div class="price" id="goldPrice">$ --</div>
+ <div class="info" id="goldInfo">Menunggu data...</div>
+ <div class="signal" id="goldSignal">BELUM ADA SINYAL</div>
 </div>
 
-<div class="status" id="status">
-  Menghubungkan ke server...
+<div class="card">
+ <div class="name">STATUS KONEKSI</div>
+ <div class="info" id="status">Menghubungkan...</div>
 </div>
 
-<button onclick="refreshPrices()">
-  PERBARUI HARGA
-</button>
+<button onclick="refreshAll()">PERBARUI ANALISIS</button>
 
 <div class="note">
-  Sumber: Gold API.<br>
-  Harga BTC dan emas adalah harga spot indikatif,
-  bukan harga transaksi Exness.<br><br>
-  Aplikasi ini belum menghasilkan sinyal BUY/SELL
-  dan belum melakukan transaksi otomatis.
+<br>
+Sumber data: biquote API.<br>
+Timeframe: M1 (1 menit).<br>
+Volume menggunakan tick volume.<br>
+Sinyal adalah hasil perhitungan indikator, bukan jaminan keuntungan.
+Belum terhubung ke transaksi Exness.
 </div>
 
 <script>
-const API = "https://api.gold-api.com/price/";
+const BASE = "https://biquote.io/api/";
 
-function formatPrice(value) {
-  return Number(value).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
+function fmt(n){
+ return Number(n).toLocaleString("en-US",{
+  minimumFractionDigits:2,
+  maximumFractionDigits:2
+ });
 }
 
-async function loadPrice(symbol, element, timeElement) {
-  try {
-    const response = await fetch(API + symbol);
+function ema(values,period){
+ if(values.length<period)return null;
+ let k=2/(period+1);
+ let result=values[0];
+ for(let i=1;i<values.length;i++){
+  result=values[i]*k+result*(1-k);
+ }
+ return result;
+}
 
-    if (!response.ok) {
-      throw new Error("HTTP " + response.status);
-    }
+function rsi(values,period=14){
+ if(values.length<=period)return null;
+ let gain=0,loss=0;
+ for(let i=1;i<=period;i++){
+  let d=values[i]-values[i-1];
+  if(d>0)gain+=d;
+  else loss-=d;
+ }
+ let avgGain=gain/period;
+ let avgLoss=loss/period;
 
-    const data = await response.json();
+ for(let i=period+1;i<values.length;i++){
+  let d=values[i]-values[i-1];
+  avgGain=(avgGain*(period-1)+Math.max(d,0))/period;
+  avgLoss=(avgLoss*(period-1)+Math.max(-d,0))/period;
+ }
 
-    if (typeof data.price !== "number") {
-      throw new Error("Data harga tidak valid");
-    }
+ if(avgLoss===0)return 100;
+ return 100-(100/(1+avgGain/avgLoss));
+}
 
-    element.textContent = "$ " + formatPrice(data.price);
+async function analyze(symbol,prefix){
+ const response=await fetch(
+  BASE+symbol+"/ohlc?interval=1m&limit=300",
+  {cache:"no-store"}
+ );
 
-    timeElement.textContent = data.updatedAt
-      ? "Update: " + new Date(data.updatedAt).toLocaleString("id-ID")
-      : "Data berhasil diterima";
+ if(!response.ok)throw new Error("HTTP "+response.status);
 
-    return true;
-  } catch (error) {
-    element.textContent = "$ --";
-    timeElement.textContent = "Gagal memuat harga";
-    return false;
+ const data=await response.json();
+
+ if(!Array.isArray(data.bars)){
+  throw new Error("Data candle tidak tersedia");
+ }
+
+ const bars=data.bars
+  .filter(b=>!b.isOpen)
+  .sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));
+
+ if(bars.length<220){
+  throw new Error("Candle belum cukup: "+bars.length);
+ }
+
+ const closes=bars.map(b=>Number(b.close));
+ const volumes=bars.map(b=>Number(b.tickVolume||b.volume||0));
+
+ const last=bars[bars.length-1];
+ const price=Number(last.close);
+ const e50=ema(closes,50);
+ const e200=ema(closes,200);
+ const r=rsi(closes,14);
+
+ const recentVolumes=volumes.slice(-21,-1);
+ const avgVolume=recentVolumes.reduce((a,b)=>a+b,0)/
+  recentVolumes.length;
+ const currentVolume=volumes[volumes.length-1];
+
+ let signal="BELUM ADA SINYAL";
+
+ if(avgVolume>0 && currentVolume>avgVolume){
+  if(e50>e200 && price>e50 && r>=50 && r<70){
+   signal="INDIKASI BUY";
+  }else if(e50<e200 && price<e50 && r>30 && r<=50){
+   signal="INDIKASI SELL";
   }
+ }
+
+ document.getElementById(prefix+"Price").textContent="$ "+fmt(price);
+
+ document.getElementById(prefix+"Info").innerHTML=
+  "EMA 50: "+fmt(e50)+"<br>"+
+  "EMA 200: "+fmt(e200)+"<br>"+
+  "RSI 14: "+r.toFixed(2)+"<br>"+
+  "Tick Volume: "+currentVolume.toFixed(0)+"<br>"+
+  "Rata-rata Volume: "+avgVolume.toFixed(0)+"<br>"+
+  "Candle terakhir: "+new Date(last.openTime).toLocaleTimeString("id-ID");
+
+ document.getElementById(prefix+"Signal").textContent=signal;
 }
 
-async function refreshPrices() {
-  document.getElementById("status").textContent =
-    "Sedang mengambil harga...";
+async function refreshAll(){
+ document.getElementById("status").textContent=
+  "Mengambil data candle M1...";
 
-  const results = await Promise.all([
-    loadPrice("BTC", document.getElementById("btc"),
-      document.getElementById("btcTime")),
-    loadPrice("XAU", document.getElementById("gold"),
-      document.getElementById("goldTime"))
-  ]);
+ const results=await Promise.allSettled([
+  analyze("BTCUSD","btc"),
+  analyze("XAUUSD","gold")
+ ]);
 
-  document.getElementById("status").textContent =
-    results.every(Boolean)
-      ? "KONEKSI BERHASIL"
-      : "SEBAGIAN DATA GAGAL DIMUAT";
+ const names=["BTC","GOLD"];
+ let messages=[];
+
+ results.forEach((result,i)=>{
+  if(result.status==="fulfilled"){
+   messages.push(names[i]+": berhasil");
+  }else{
+   messages.push(names[i]+": "+result.reason.message);
+   document.getElementById(
+    i===0?"btcInfo":"goldInfo"
+   ).textContent="Gagal: "+result.reason.message;
+   document.getElementById(
+    i===0?"btcSignal":"goldSignal"
+   ).textContent="BELUM ADA SINYAL";
+  }
+ });
+
+ document.getElementById("status").textContent=
+  messages.join(" | ")+" | Update: "+
+  new Date().toLocaleTimeString("id-ID");
 }
 
-refreshPrices();
-setInterval(refreshPrices, 30000);
+refreshAll();
+setInterval(refreshAll,60000);
 </script>
 
 </body>
 </html>
+
