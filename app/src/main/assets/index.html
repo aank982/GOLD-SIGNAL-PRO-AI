@@ -126,9 +126,9 @@ function rsi(values,period=14){
  return 100-(100/(1+avgGain/avgLoss));
 }
 
-async function analyze(symbol,prefix){
+async function analyze(symbol,prefix,interval){
  const response=await fetch(
-  BASE+symbol+"/ohlc?interval=1m&limit=300",
+  BASE+symbol+"/ohlc?interval="+interval+"&limit=300",
   {cache:"no-store"}
  );
 
