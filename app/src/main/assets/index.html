@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -94,13 +93,20 @@ canvas{width:100%;height:100px;display:block;margin-top:8px}
 </div>
 
 <div class="note">
-Data candle: BiQuote API. Harga berjalan memakai candle aktif bila tersedia; indikator dihitung dari candle yang sudah tutup. Pembaruan otomatis setiap 5 detik dan dilewati bila permintaan sebelumnya belum selesai. Backtest memakai candle historis yang tersedia, EMA 50/100/150-200, kemiringan EMA 50+100, RSI 14, ADX, jarak EMA, filter anti-kejar-harga dan volume; SL ATR 1,2x dan TP 1,8x (1:1,5). Backtest tiap timeframe ditampilkan terpisah. Jika transaksi 0, Win Rate ditampilkan 0.0% hanya sebagai penanda; persentase belum dapat dinilai sebelum ada transaksi. Backtest ini masih sederhana dan belum memasukkan spread, slippage, komisi, swap, maupun detail tick intrabar; hasil bukan jaminan keuntungan dan target 90% bukan kepastian; filter yang lebih ketat dapat mengurangi jumlah sinyal dan tetap bisa mengalami kerugian. Aplikasi belum mengirim order ke Exness. Uji hanya di akun demo.
+Data candle: BiQuote API. Setiap permintaan otomatis dihentikan setelah 12 detik agar status tidak macet selamanya. Harga berjalan memakai candle aktif bila tersedia; indikator dihitung dari candle yang sudah tutup. Pembaruan otomatis setiap 5 detik dan dilewati bila permintaan sebelumnya belum selesai. Backtest memakai candle historis yang tersedia, EMA 50/100/150-200, kemiringan EMA 50+100, RSI 14, ADX, jarak EMA, filter anti-kejar-harga dan volume; SL ATR 1,2x dan TP 1,8x (1:1,5). Backtest tiap timeframe ditampilkan terpisah. Backtest ini masih sederhana dan belum memasukkan spread, slippage, komisi, swap, maupun detail tick intrabar; hasil bukan jaminan keuntungan dan target 90% bukan kepastian; filter yang lebih ketat dapat mengurangi jumlah sinyal dan tetap bisa mengalami kerugian. Aplikasi belum mengirim order ke Exness. Uji hanya di akun demo.
 </div>
 
 <script>
 "use strict";
 const BASE="https://biquote.io/api/";
 const REFRESH_MS=5000;
+const REQUEST_TIMEOUT_MS=12000;
+async function fetchWithTimeout(url){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),REQUEST_TIMEOUT_MS);
+ try{return await fetch(url,{cache:"no-store",signal:controller.signal});}
+ finally{clearTimeout(timer);}
+}
 let busy=false;
 let statsBusy=false;
 let lastStatsAt=0;
@@ -263,17 +269,17 @@ function drawChart(id,bars){
 function showTimeframeBacktest(prefix,tf,bt){
  const key=prefix+tf;
  setText(key+"Trades",String(bt.total));
- setText(key+"Win",bt.total?bt.winRate.toFixed(1)+"%":"0.0%");
+ setText(key+"Win",bt.total?bt.winRate.toFixed(1)+"%":"Belum ada sinyal");
  setText(key+"WL",bt.wins+" / "+bt.losses);
- setText(key+"R",bt.total?(bt.net>=0?"+":"")+bt.net.toFixed(1)+"R":"Belum ada transaksi");
+ setText(key+"R",(bt.net>=0?"+":"")+bt.net.toFixed(1)+"R");
 }
 async function loadBacktestOne(symbol,prefix,tf){
- const response=await fetch(BASE+symbol+"/ohlc?interval="+encodeURIComponent(tf)+"&limit=500",{cache:"no-store"});
+ const response=await fetchWithTimeout(BASE+symbol+"/ohlc?interval="+encodeURIComponent(tf)+"&limit=500");
  if(!response.ok)throw new Error("HTTP "+response.status);
  const data=await response.json();
  if(!data||!Array.isArray(data.bars))throw new Error("Format candle tidak sesuai");
  const bars=validBars(data.bars).filter(b=>!b.isOpen);
- if(bars.length<190)throw new Error("Data historis kurang ("+bars.length+" candle)");
+ if(bars.length<180)throw new Error("Data historis kurang ("+bars.length+" candle tertutup)");
  showTimeframeBacktest(prefix,"M"+tf.replace("m",""),backtest(bars,symbol));
 }
 async function refreshAllBacktests(force=false){
@@ -324,7 +330,7 @@ function render(prefix,bars,liveBar,asset){
 }
 async function loadSymbol(symbol,prefix,interval){
  const url=BASE+symbol+"/ohlc?interval="+encodeURIComponent(interval)+"&limit=500";
- const response=await fetch(url,{cache:"no-store"});
+ const response=await fetchWithTimeout(url);
  if(!response.ok)throw new Error("HTTP "+response.status);
  const data=await response.json();
  if(!data||!Array.isArray(data.bars))throw new Error("Format data candle tidak sesuai");
@@ -341,18 +347,23 @@ async function refreshAll(manual=false){
  const btn=document.getElementById("refreshBtn");
  btn.disabled=true;
  const tf=document.getElementById("timeframe").value;
- setText("status","Mengambil data "+tf.toUpperCase()+" BTC dan GOLD...");
- const results=await Promise.allSettled([
-  loadSymbol("BTCUSD","btc",tf),
-  loadSymbol("XAUUSD","gold",tf)
- ]);
- const labels=["BTC","GOLD"],messages=[];
- results.forEach((r,i)=>{
-  if(r.status==="fulfilled")messages.push(labels[i]+": OK ("+r.value+" candle)");
-  else messages.push(labels[i]+": "+r.reason.message);
- });
- setText("status",messages.join(" | ")+" | Diperbarui "+new Date().toLocaleTimeString("id-ID"));
- busy=false;btn.disabled=false;
+ setText("status","Mengambil data "+tf.toUpperCase()+" BTC dan GOLD (batas tunggu 12 detik)...");
+ try{
+  const results=await Promise.allSettled([
+   loadSymbol("BTCUSD","btc",tf),
+   loadSymbol("XAUUSD","gold",tf)
+  ]);
+  const labels=["BTC","GOLD"],messages=[];
+  results.forEach((r,i)=>{
+   if(r.status==="fulfilled")messages.push(labels[i]+": OK ("+r.value+" candle)");
+   else messages.push(labels[i]+": "+(r.reason&&r.reason.name==="AbortError"?"waktu habis 12 detik":(r.reason.message||"gagal")));
+  });
+  setText("status",messages.join(" | ")+" | "+new Date().toLocaleTimeString("id-ID"));
+ }catch(err){
+  setText("status","Gagal memuat harga: "+(err.message||"kesalahan tidak diketahui"));
+ }finally{
+  busy=false;btn.disabled=false;
+ }
  refreshAllBacktests(false);
 }
 document.getElementById("timeframe").addEventListener("change",()=>refreshAll(true));
