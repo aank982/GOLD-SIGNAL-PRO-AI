@@ -57,13 +57,11 @@ canvas{width:100%;height:100px;display:block;margin-top:8px}
   <div class="metric"><small>TAKE PROFIT</small><strong id="btcTp">--</strong></div>
  </div>
  <div class="info" id="btcInfo">Menunggu data candle...</div>
- <div class="divider"></div>
- <div class="name">BACKTEST BTC</div>
+ <div class="name" style="margin-top:12px">BACKTEST BTC • SEMUA TIMEFRAME</div>
  <div class="grid">
-  <div class="metric"><small>Total transaksi</small><strong id="btcTrades">--</strong></div>
-  <div class="metric"><small>Win rate</small><strong id="btcWin">--</strong></div>
-  <div class="metric"><small>Menang / kalah</small><strong id="btcWL">--</strong></div>
-  <div class="metric"><small>Hasil R bersih</small><strong id="btcR">--</strong></div>
+  <div class="metric"><small>M1 • Transaksi</small><strong id="btcM1Trades">Memuat...</strong><small>Win rate</small><strong id="btcM1Win">--</strong><small>Menang / kalah</small><strong id="btcM1WL">--</strong><small>Hasil bersih</small><strong id="btcM1R">--</strong></div>
+  <div class="metric"><small>M5 • Transaksi</small><strong id="btcM5Trades">Memuat...</strong><small>Win rate</small><strong id="btcM5Win">--</strong><small>Menang / kalah</small><strong id="btcM5WL">--</strong><small>Hasil bersih</small><strong id="btcM5R">--</strong></div>
+  <div class="metric"><small>M15 • Transaksi</small><strong id="btcM15Trades">Memuat...</strong><small>Win rate</small><strong id="btcM15Win">--</strong><small>Menang / kalah</small><strong id="btcM15WL">--</strong><small>Hasil bersih</small><strong id="btcM15R">--</strong></div>
  </div>
 </div>
 
@@ -79,22 +77,23 @@ canvas{width:100%;height:100px;display:block;margin-top:8px}
   <div class="metric"><small>TAKE PROFIT</small><strong id="goldTp">--</strong></div>
  </div>
  <div class="info" id="goldInfo">Menunggu data candle...</div>
- <div class="name" style="margin-top:10px">BACKTEST GOLD</div>
+ <div class="name" style="margin-top:12px">BACKTEST GOLD • SEMUA TIMEFRAME</div>
  <div class="grid">
-  <div class="metric"><small>Total transaksi</small><strong id="goldTrades">--</strong></div>
-  <div class="metric"><small>Win rate</small><strong id="goldWin">--</strong></div>
-  <div class="metric"><small>Menang / kalah</small><strong id="goldWL">--</strong></div>
-  <div class="metric"><small>Hasil R bersih</small><strong id="goldR">--</strong></div>
+  <div class="metric"><small>M1 • Transaksi</small><strong id="goldM1Trades">Memuat...</strong><small>Win rate</small><strong id="goldM1Win">--</strong><small>Menang / kalah</small><strong id="goldM1WL">--</strong><small>Hasil bersih</small><strong id="goldM1R">--</strong></div>
+  <div class="metric"><small>M5 • Transaksi</small><strong id="goldM5Trades">Memuat...</strong><small>Win rate</small><strong id="goldM5Win">--</strong><small>Menang / kalah</small><strong id="goldM5WL">--</strong><small>Hasil bersih</small><strong id="goldM5R">--</strong></div>
+  <div class="metric"><small>M15 • Transaksi</small><strong id="goldM15Trades">Memuat...</strong><small>Win rate</small><strong id="goldM15Win">--</strong><small>Menang / kalah</small><strong id="goldM15WL">--</strong><small>Hasil bersih</small><strong id="goldM15R">--</strong></div>
  </div>
 </div>
 
 <div class="card">
- <div class="name">STATUS SISTEM</div>
+ <div class="name">MESIN ANALISIS ADAPTIF</div>
+ <div class="status">Menganalisis tren EMA, momentum RSI, kekuatan ADX, volatilitas ATR, volume, dan jarak harga. Filter menyesuaikan ambang BTC dan GOLD serta panjang EMA menurut jumlah candle. Ini mesin analisis berbasis aturan adaptif, bukan model machine-learning yang belajar sendiri.</div>
+ <div class="name" style="margin-top:10px">STATUS SISTEM</div>
  <div class="status" id="status">Menghubungkan ke sumber data...</div>
 </div>
 
 <div class="note">
-Data candle: BiQuote API. Harga berjalan memakai candle aktif bila tersedia; indikator dihitung dari candle yang sudah tutup. Pembaruan otomatis setiap 5 detik dan dilewati bila permintaan sebelumnya belum selesai. Backtest memakai candle historis yang tersedia, EMA 50/100/150-200, kemiringan EMA 50+100, RSI 14, ADX, jarak EMA, filter anti-kejar-harga dan volume; SL ATR 1,2x dan TP 1,8x (1:1,5). Backtest ini masih sederhana dan belum memasukkan spread, slippage, komisi, swap, maupun detail tick intrabar; hasil bukan jaminan keuntungan dan target 90% bukan kepastian; filter yang lebih ketat dapat mengurangi jumlah sinyal dan tetap bisa mengalami kerugian. Aplikasi belum mengirim order ke Exness. Uji hanya di akun demo.
+Data candle: BiQuote API. Harga berjalan memakai candle aktif bila tersedia; indikator dihitung dari candle yang sudah tutup. Pembaruan otomatis setiap 5 detik dan dilewati bila permintaan sebelumnya belum selesai. Backtest memakai candle historis yang tersedia, EMA 50/100/150-200, kemiringan EMA 50+100, RSI 14, ADX, jarak EMA, filter anti-kejar-harga dan volume; SL ATR 1,2x dan TP 1,8x (1:1,5). Backtest tiap timeframe ditampilkan terpisah. Backtest ini masih sederhana dan belum memasukkan spread, slippage, komisi, swap, maupun detail tick intrabar; hasil bukan jaminan keuntungan dan target 90% bukan kepastian; filter yang lebih ketat dapat mengurangi jumlah sinyal dan tetap bisa mengalami kerugian. Aplikasi belum mengirim order ke Exness. Uji hanya di akun demo.
 </div>
 
 <script>
@@ -102,6 +101,8 @@ Data candle: BiQuote API. Harga berjalan memakai candle aktif bila tersedia; ind
 const BASE="https://biquote.io/api/";
 const REFRESH_MS=5000;
 let busy=false;
+let statsBusy=false;
+let lastStatsAt=0;
 let lastData={btc:null,gold:null};
 
 function fmt(v){
@@ -258,11 +259,34 @@ function drawChart(id,bars){
  });
  ctx.lineWidth=3;ctx.strokeStyle="#B7FF00";ctx.stroke();
 }
-function showBacktest(prefix,bt){
- setText(prefix+"Trades",String(bt.total));
- setText(prefix+"Win",bt.total?bt.winRate.toFixed(1)+"%":"Belum ada");
- setText(prefix+"WL",bt.wins+" / "+bt.losses);
- setText(prefix+"R",(bt.net>=0?"+":"")+bt.net.toFixed(1)+"R");
+function showTimeframeBacktest(prefix,tf,bt){
+ const key=prefix+tf;
+ setText(key+"Trades",String(bt.total));
+ setText(key+"Win",bt.total?bt.winRate.toFixed(1)+"%":"Belum ada sinyal");
+ setText(key+"WL",bt.wins+" / "+bt.losses);
+ setText(key+"R",(bt.net>=0?"+":"")+bt.net.toFixed(1)+"R");
+}
+async function loadBacktestOne(symbol,prefix,tf){
+ const response=await fetch(BASE+symbol+"/ohlc?interval="+encodeURIComponent(tf)+"&limit=500",{cache:"no-store"});
+ if(!response.ok)throw new Error("HTTP "+response.status);
+ const data=await response.json();
+ if(!data||!Array.isArray(data.bars))throw new Error("Format candle tidak sesuai");
+ const bars=validBars(data.bars).filter(b=>!b.isOpen);
+ if(bars.length<190)throw new Error("Data historis kurang ("+bars.length+" candle)");
+ showTimeframeBacktest(prefix,tf.toUpperCase(),backtest(bars,symbol));
+}
+async function refreshAllBacktests(force=false){
+ if(statsBusy||(!force&&Date.now()-lastStatsAt<60000))return;
+ statsBusy=true;
+ const jobs=[];
+ for(const [symbol,prefix] of [["BTCUSD","btc"],["XAUUSD","gold"]])
+  for(const tf of ["1m","5m","15m"])
+   jobs.push(loadBacktestOne(symbol,prefix,tf).catch(err=>{
+    const key=prefix+tf.toUpperCase();
+    setText(key+"Trades","Data gagal");setText(key+"Win","--");setText(key+"WL","--");setText(key+"R","--");
+   }));
+ await Promise.all(jobs);
+ lastStatsAt=Date.now();statsBusy=false;
 }
 function render(prefix,bars,liveBar,asset){
  const s=getSignal(bars,asset),last=liveBar||bars[bars.length-1],price=num(last.close);
@@ -277,7 +301,7 @@ function render(prefix,bars,liveBar,asset){
  signalEl.className="signal "+(s.signal==="INDIKASI BUY"?"buy":s.signal==="INDIKASI SELL"?"sell":"");
  setText(prefix+"Info","EMA panjang: "+(s.longPeriod||"--")+" | Tick volume: "+(s.vol||0).toFixed(0)+" | Rata-rata 20 candle: "+(s.avgVol||0).toFixed(0)+" | ATR 14: "+(s.a===null?"--":fmt(s.a))+" | "+s.reason+" | ADX: "+(s.trend===null?"--":s.trend.toFixed(1))+" | PRIVATE FILTER | Candle tertutup: "+bars.length);
  drawChart(prefix+"Chart",bars);
- showBacktest(prefix,backtest(bars,asset));
+
 }
 async function loadSymbol(symbol,prefix,interval){
  const url=BASE+symbol+"/ohlc?interval="+encodeURIComponent(interval)+"&limit=500";
@@ -310,10 +334,13 @@ async function refreshAll(manual=false){
  });
  setText("status",messages.join(" | ")+" | Diperbarui "+new Date().toLocaleTimeString("id-ID"));
  busy=false;btn.disabled=false;
+ refreshAllBacktests(false);
 }
 document.getElementById("timeframe").addEventListener("change",()=>refreshAll(true));
 refreshAll(true);
+refreshAllBacktests(true);
 setInterval(()=>refreshAll(false),REFRESH_MS);
+setInterval(()=>refreshAllBacktests(false),60000);
 </script>
 </body>
 </html>
