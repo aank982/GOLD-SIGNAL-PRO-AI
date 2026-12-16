@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -6,222 +5,265 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GOLD SIGNAL PRO AI</title>
 <style>
+:root{--bg:#101522;--panel:#202a3b;--gold:#f5c542;--muted:#aab3c5;--green:#27d49a;--red:#ff6b75}
 *{box-sizing:border-box}
-body{
- margin:0;padding:16px;background:#101522;
- color:white;font-family:Arial,sans-serif
-}
-h1{text-align:center;color:#f5c542;font-size:23px}
-.sub{text-align:center;color:#aab3c5;font-size:13px}
-.card{
- background:#202a3b;padding:16px;
- margin:15px 0;border-radius:13px
-}
-.name{color:#c4cede;font-size:15px}
-select{
- display:block;
- width:100%;
- padding:14px;
- margin-top:12px;
- background:#101522;
- color:white;
- border:1px solid #f5c542;
- border-radius:8px;
- font-size:16px;
-}
-.price{font-size:26px;color:#f5c542;margin:12px 0}
-.info{font-size:13px;color:#b8c3d5;line-height:1.8}
-.signal{
- text-align:center;font-size:20px;
- font-weight:bold;margin:15px 0;color:#f5c542
-}
-button{
- width:100%;padding:15px;border:0;
- border-radius:10px;background:#dcae28;
- font-size:16px;font-weight:bold
-}
-.note{font-size:12px;color:#aab3c5;line-height:1.6}
+body{margin:0;padding:14px;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
+h1{text-align:center;color:var(--gold);font-size:23px;margin:10px 0 5px}
+.sub{text-align:center;color:var(--muted);font-size:12px;margin-bottom:15px}
+.card{background:var(--panel);padding:14px;margin:12px 0;border-radius:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.name{color:#d6deeb;font-size:14px;font-weight:bold}
+.price{font-size:27px;color:var(--gold);margin:12px 0}
+.info{font-size:12px;color:#c0cad9;line-height:1.8;overflow-wrap:anywhere}
+.signal{text-align:center;font-size:19px;font-weight:bold;margin:12px 0;color:var(--gold)}
+.buy{color:var(--green)}.sell{color:var(--red)}
+select,button{width:100%;padding:13px;margin-top:10px;border-radius:9px;font-size:15px}
+select{background:var(--bg);color:white;border:1px solid var(--gold)}
+button{border:0;background:var(--gold);font-weight:bold;color:#161616}
+button:disabled{opacity:.55}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.metric{background:#151e2d;border-radius:9px;padding:10px}
+.metric small{display:block;color:var(--muted);font-size:11px}
+.metric strong{display:block;margin-top:5px;font-size:15px;overflow-wrap:anywhere}
+canvas{width:100%;height:100px;display:block;margin-top:8px}
+.note{font-size:11px;color:var(--muted);line-height:1.6;margin:14px 2px}
+.status{font-size:12px;color:#c0cad9;line-height:1.7}
+.tag{font-size:10px;color:var(--muted)}
 </style>
 </head>
 <body>
-
 <h1>GOLD SIGNAL PRO AI</h1>
-<div class="sub">MARKET ANALYSIS - TIMEFRAME M1</div>
+<div class="sub">ANALISIS PASAR & BACKTEST HISTORIS</div>
+
 <div class="card">
-  <div class="name">PILIH TIMEFRAME</div>
-  <select id="timeframe" onchange="refreshAll()">
-    <option value="1m">M1 - 1 Menit</option>
-    <option value="5m">M5 - 5 Menit</option>
-    <option value="15m">M15 - 15 Menit</option>
-  </select>
+ <div class="name">PILIH TIMEFRAME</div>
+ <select id="timeframe">
+  <option value="1m">M1 - 1 Menit</option>
+  <option value="5m">M5 - 5 Menit</option>
+  <option value="15m">M15 - 15 Menit</option>
+ </select>
+ <button id="refreshBtn" onclick="refreshAll(true)">PERBARUI SEKARANG</button>
 </div>
+
 <div class="card">
- <div class="name">BITCOIN / USD</div>
+ <div class="row"><div class="name">BITCOIN / USD</div><span class="tag" id="btcTime">Menunggu data</span></div>
  <div class="price" id="btcPrice">$ --</div>
- <div class="info" id="btcInfo">Menunggu data...</div>
- <div class="signal" id="btcSignal">BELUM ADA SINYAL</div>
+ <canvas id="btcChart" width="600" height="140"></canvas>
+ <div class="signal" id="btcSignal">MENUNGGU DATA</div>
+ <div class="grid">
+  <div class="metric"><small>EMA 50 / 100</small><strong id="btcEma">--</strong></div>
+  <div class="metric"><small>RSI 14</small><strong id="btcRsi">--</strong></div>
+  <div class="metric"><small>STOP LOSS</small><strong id="btcSl">--</strong></div>
+  <div class="metric"><small>TAKE PROFIT</small><strong id="btcTp">--</strong></div>
+ </div>
+ <div class="info" id="btcInfo">Menunggu data candle...</div>
+ <div class="divider"></div>
+ <div class="name">BACKTEST BTC</div>
+ <div class="grid">
+  <div class="metric"><small>Total transaksi</small><strong id="btcTrades">--</strong></div>
+  <div class="metric"><small>Win rate</small><strong id="btcWin">--</strong></div>
+  <div class="metric"><small>Menang / kalah</small><strong id="btcWL">--</strong></div>
+  <div class="metric"><small>Hasil R bersih</small><strong id="btcR">--</strong></div>
+ </div>
 </div>
 
 <div class="card">
- <div class="name">GOLD / USD</div>
+ <div class="row"><div class="name">GOLD / USD</div><span class="tag" id="goldTime">Menunggu data</span></div>
  <div class="price" id="goldPrice">$ --</div>
- <div class="info" id="goldInfo">Menunggu data...</div>
- <div class="signal" id="goldSignal">BELUM ADA SINYAL</div>
+ <canvas id="goldChart" width="600" height="140"></canvas>
+ <div class="signal" id="goldSignal">MENUNGGU DATA</div>
+ <div class="grid">
+  <div class="metric"><small>EMA 50 / 100</small><strong id="goldEma">--</strong></div>
+  <div class="metric"><small>RSI 14</small><strong id="goldRsi">--</strong></div>
+  <div class="metric"><small>STOP LOSS</small><strong id="goldSl">--</strong></div>
+  <div class="metric"><small>TAKE PROFIT</small><strong id="goldTp">--</strong></div>
+ </div>
+ <div class="info" id="goldInfo">Menunggu data candle...</div>
+ <div class="name" style="margin-top:10px">BACKTEST GOLD</div>
+ <div class="grid">
+  <div class="metric"><small>Total transaksi</small><strong id="goldTrades">--</strong></div>
+  <div class="metric"><small>Win rate</small><strong id="goldWin">--</strong></div>
+  <div class="metric"><small>Menang / kalah</small><strong id="goldWL">--</strong></div>
+  <div class="metric"><small>Hasil R bersih</small><strong id="goldR">--</strong></div>
+ </div>
 </div>
 
 <div class="card">
- <div class="name">STATUS KONEKSI</div>
- <div class="info" id="status">Menghubungkan...</div>
+ <div class="name">STATUS SISTEM</div>
+ <div class="status" id="status">Menghubungkan ke sumber data...</div>
 </div>
-
-<button onclick="refreshAll()">PERBARUI ANALISIS</button>
 
 <div class="note">
-<br>
-Sumber data: biquote API.<br>
-Timeframe: M1 (1 menit).<br> 
-Volume menggunakan tick volume.<br>
-Sinyal adalah hasil perhitungan indikator, bukan jaminan keuntungan.
-Belum terhubung ke transaksi Exness.
+Data candle: BiQuote API. Harga berjalan memakai candle aktif bila tersedia; indikator dihitung dari candle yang sudah tutup. Pembaruan otomatis setiap 5 detik dan dilewati bila permintaan sebelumnya belum selesai. Backtest memakai candle historis yang tersedia, EMA 50/100, RSI 14, filter volume, SL berbasis ATR dan TP 1,5R. Hasil simulasi belum memasukkan spread, slippage, komisi, dan keterlambatan eksekusi; hasil bukan jaminan keuntungan. Aplikasi belum mengirim order ke Exness. Uji hanya di akun demo.
 </div>
 
 <script>
-const BASE = "https://biquote.io/api/";
+"use strict";
+const BASE="https://biquote.io/api/";
+const REFRESH_MS=5000;
+let busy=false;
+let lastData={btc:null,gold:null};
 
-function fmt(n){
- return Number(n).toLocaleString("en-US",{
-  minimumFractionDigits:2,
-  maximumFractionDigits:2
- });
+function fmt(v){
+ if(!Number.isFinite(Number(v)))return "--";
+ return Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 }
-
+function num(v){const n=Number(v);return Number.isFinite(n)?n:null;}
 function ema(values,period){
  if(values.length<period)return null;
- let k=2/(period+1);
- let result=values[0];
- for(let i=1;i<values.length;i++){
-  result=values[i]*k+result*(1-k);
- }
+ const k=2/(period+1);
+ let result=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+ for(let i=period;i<values.length;i++)result=values[i]*k+result*(1-k);
  return result;
 }
-
 function rsi(values,period=14){
  if(values.length<=period)return null;
  let gain=0,loss=0;
- for(let i=1;i<=period;i++){
-  let d=values[i]-values[i-1];
-  if(d>0)gain+=d;
-  else loss-=d;
- }
- let avgGain=gain/period;
- let avgLoss=loss/period;
-
- for(let i=period+1;i<values.length;i++){
-  let d=values[i]-values[i-1];
-  avgGain=(avgGain*(period-1)+Math.max(d,0))/period;
-  avgLoss=(avgLoss*(period-1)+Math.max(-d,0))/period;
- }
-
- if(avgLoss===0)return 100;
- return 100-(100/(1+avgGain/avgLoss));
+ for(let i=1;i<=period;i++){const d=values[i]-values[i-1];gain+=Math.max(d,0);loss+=Math.max(-d,0);}
+ let ag=gain/period,al=loss/period;
+ for(let i=period+1;i<values.length;i++){const d=values[i]-values[i-1];ag=(ag*(period-1)+Math.max(d,0))/period;al=(al*(period-1)+Math.max(-d,0))/period;}
+ if(al===0)return 100;
+ return 100-(100/(1+ag/al));
 }
-
-async function analyze(symbol,prefix,interval){
- const response=await fetch(
-  BASE+symbol+"/ohlc?interval="+interval+"&limit=300",
-  {cache:"no-store"}
- );
-
- if(!response.ok)throw new Error("HTTP "+response.status);
-
- const data=await response.json();
-
- if(!Array.isArray(data.bars)){
-  throw new Error("Data candle tidak tersedia");
+function atr(bars,period=14){
+ if(bars.length<=period)return null;
+ const tr=[];
+ for(let i=1;i<bars.length;i++){
+  const h=num(bars[i].high),l=num(bars[i].low),pc=num(bars[i-1].close);
+  if(pc===null)continue;
+  if(h!==null&&l!==null)tr.push(Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)));
+  else{
+   const previous=num(bars[i-1].close),current=num(bars[i].close);
+   if(previous!==null&&current!==null)tr.push(Math.abs(current-previous));
+  }
  }
-
- const bars=data.bars
-  .filter(b=>!b.isOpen)
-  .sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));
-
- if(bars.length<220){
-  throw new Error("Candle belum cukup: "+bars.length);
- }
-
- const closes=bars.map(b=>Number(b.close));
- const volumes=bars.map(b=>Number(b.tickVolume||b.volume||0));
-
- const last=bars[bars.length-1];
- const price=Number(last.close);
- const e50=ema(closes,50);
- const e200=ema(closes,200);
- const r=rsi(closes,14);
-
- const recentVolumes=volumes.slice(-21,-1);
- const avgVolume=recentVolumes.reduce((a,b)=>a+b,0)/
-  recentVolumes.length;
- const currentVolume=volumes[volumes.length-1];
-
+ if(tr.length<period)return null;
+ return tr.slice(-period).reduce((a,b)=>a+b,0)/period;
+}
+function validBars(raw){
+ return raw.filter(b=>num(b.close)!==null)
+ .sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));
+}
+function getSignal(bars){
+ const closes=bars.map(b=>num(b.close));
+ const volumes=bars.map(b=>num(b.tickVolume??b.volume??0)??0);
+ const e50=ema(closes,50),e100=ema(closes,100),r=rsi(closes,14),a=atr(bars,14);
+ if(e50===null||e100===null||r===null||a===null)return {signal:"BELUM ADA SINYAL",e50,e100,r,a,sl:null,tp:null,vol:0,avgVol:0};
+ const avgVol=volumes.slice(-21,-1).reduce((x,y)=>x+y,0)/Math.max(1,volumes.slice(-21,-1).length);
+ const vol=volumes[volumes.length-1];
+ const price=closes[closes.length-1];
  let signal="BELUM ADA SINYAL";
-
- if(avgVolume>0 && currentVolume>avgVolume){
-  if(e50>e200 && price>e50 && r>=50 && r<70){
-   signal="INDIKASI BUY";
-  }else if(e50<e200 && price<e50 && r>30 && r<=50){
-   signal="INDIKASI SELL";
-  }
+ if(avgVol>0 && vol>=avgVol){
+  if(e50>e100 && price>e50 && r>=52 && r<70)signal="INDIKASI BUY";
+  else if(e50<e100 && price<e50 && r>30 && r<=48)signal="INDIKASI SELL";
  }
-
- document.getElementById(prefix+"Price").textContent="$ "+fmt(price);
-
- document.getElementById(prefix+"Info").innerHTML=
-  "EMA 50: "+fmt(e50)+"<br>"+
-  "EMA 200: "+fmt(e200)+"<br>"+
-  "RSI 14: "+r.toFixed(2)+"<br>"+
-  "Tick Volume: "+currentVolume.toFixed(0)+"<br>"+
-  "Rata-rata Volume: "+avgVolume.toFixed(0)+"<br>"+
-  "Candle terakhir: "+new Date(last.openTime).toLocaleTimeString("id-ID");
-
- document.getElementById(prefix+"Signal").textContent=signal;
+ const sl=signal==="INDIKASI BUY"?price-1.5*a:signal==="INDIKASI SELL"?price+1.5*a:null;
+ const tp=signal==="INDIKASI BUY"?price+2.25*a:signal==="INDIKASI SELL"?price-2.25*a:null;
+ return {signal,e50,e100,r,a,sl,tp,vol,avgVol};
 }
-
-async function refreshAll(){
- const timeframe=document.getElementById("timeframe").value;
-
- document.getElementById("status").textContent=
-  "Mengambil data candle "+timeframe.toUpperCase()+"...";
-
- const results=await Promise.allSettled([
-  analyze("BTCUSD","btc",timeframe),
-  analyze("XAUUSD","gold",timeframe)
- ]);
-
- const names=["BTC","GOLD"];
- let messages=[];
-
- results.forEach((result,i)=>{
-  if(result.status==="fulfilled"){
-   messages.push(names[i]+": berhasil");
-  }else{
-   messages.push(names[i]+": "+result.reason.message);
-   document.getElementById(
-    i===0?"btcInfo":"goldInfo"
-   ).textContent="Gagal: "+result.reason.message;
-   document.getElementById(
-    i===0?"btcSignal":"goldSignal"
-   ).textContent="BELUM ADA SINYAL";
+function backtest(bars){
+ const trades=[];
+ const start=120;
+ for(let i=start;i<bars.length-16;i++){
+  const hist=bars.slice(0,i+1);
+  const s=getSignal(hist);
+  if(s.signal==="BELUM ADA SINYAL"||!s.sl||!s.tp)continue;
+  const entry=num(bars[i].close);
+  const side=s.signal==="INDIKASI BUY"?"buy":"sell";
+  let outcome=null;
+  for(let j=i+1;j<Math.min(i+16,bars.length);j++){
+   const close=num(bars[j].close);
+   const hi=num(bars[j].high)??close,lo=num(bars[j].low)??close;
+   if(side==="buy"){
+    const hitSL=lo<=s.sl,hitTP=hi>=s.tp;
+    if(hitSL&&hitTP){outcome=-1;break;}
+    if(hitSL){outcome=-1;break;}
+    if(hitTP){outcome=1.5;break;}
+   }else{
+    const hitSL=hi>=s.sl,hitTP=lo<=s.tp;
+    if(hitSL&&hitTP){outcome=-1;break;}
+    if(hitSL){outcome=-1;break;}
+    if(hitTP){outcome=1.5;break;}
+   }
   }
- });
-
- document.getElementById("status").textContent=
-  messages.join(" | ")+" | Update: "+
-  new Date().toLocaleTimeString("id-ID");
+  if(outcome!==null)trades.push(outcome);
+  i+=2;
+ }
+ const wins=trades.filter(x=>x>0).length,losses=trades.length-wins;
+ return {total:trades.length,wins,losses,winRate:trades.length?wins/trades.length*100:0,net:trades.reduce((a,b)=>a+b,0)};
 }
-
-refreshAll();
-setInterval(refreshAll,1000);
+function setText(id,value){document.getElementById(id).textContent=value;}
+function drawChart(id,bars){
+ const c=document.getElementById(id),ctx=c.getContext("2d");
+ const w=c.width,h=c.height;ctx.clearRect(0,0,w,h);
+ if(!bars.length)return;
+ const vals=bars.slice(-70).map(b=>num(b.close)).filter(v=>v!==null);
+ if(vals.length<2)return;
+ const min=Math.min(...vals),max=Math.max(...vals),range=max-min||1;
+ ctx.beginPath();
+ vals.forEach((v,i)=>{
+  const x=8+i*(w-16)/(vals.length-1),y=h-8-((v-min)/range)*(h-16);
+  if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+ });
+ ctx.lineWidth=3;ctx.strokeStyle="#f5c542";ctx.stroke();
+}
+function showBacktest(prefix,bt){
+ setText(prefix+"Trades",String(bt.total));
+ setText(prefix+"Win",bt.total?bt.winRate.toFixed(1)+"%":"Belum ada");
+ setText(prefix+"WL",bt.wins+" / "+bt.losses);
+ setText(prefix+"R",(bt.net>=0?"+":"")+bt.net.toFixed(1)+"R");
+}
+function render(prefix,bars,liveBar){
+ const s=getSignal(bars),last=liveBar||bars[bars.length-1],price=num(last.close);
+ setText(prefix+"Price",price===null?"$ --":"$ "+fmt(price));
+ setText(prefix+"Time",last.openTime?new Date(last.openTime).toLocaleTimeString("id-ID"):"Data terbaru");
+ setText(prefix+"Ema",s.e50!==null&&s.e100!==null?fmt(s.e50)+" / "+fmt(s.e100):"--");
+ setText(prefix+"Rsi",s.r===null?"--":s.r.toFixed(1));
+ setText(prefix+"Sl",s.sl===null?"--":fmt(s.sl));
+ setText(prefix+"Tp",s.tp===null?"--":fmt(s.tp));
+ const signalEl=document.getElementById(prefix+"Signal");
+ signalEl.textContent=s.signal;
+ signalEl.className="signal "+(s.signal==="INDIKASI BUY"?"buy":s.signal==="INDIKASI SELL"?"sell":"");
+ setText(prefix+"Info","Tick volume: "+(s.vol||0).toFixed(0)+" | Rata-rata 20 candle: "+(s.avgVol||0).toFixed(0)+" | ATR 14: "+(s.a===null?"--":fmt(s.a))+" | Data candle tertutup: "+bars.length);
+ drawChart(prefix+"Chart",bars);
+ showBacktest(prefix,backtest(bars));
+}
+async function loadSymbol(symbol,prefix,interval){
+ const url=BASE+symbol+"/ohlc?interval="+encodeURIComponent(interval)+"&limit=500";
+ const response=await fetch(url,{cache:"no-store"});
+ if(!response.ok)throw new Error("HTTP "+response.status);
+ const data=await response.json();
+ if(!data||!Array.isArray(data.bars))throw new Error("Format data candle tidak sesuai");
+ const all=validBars(data.bars);
+ const closed=all.filter(b=>!b.isOpen);
+ const active=all.find(b=>b.isOpen===true)||all[all.length-1];
+ if(closed.length<120)throw new Error("Candle tersedia hanya "+closed.length+"; perlu minimal 120");
+ render(prefix,closed,active);
+ return closed.length;
+}
+async function refreshAll(manual=false){
+ if(busy)return;
+ busy=true;
+ const btn=document.getElementById("refreshBtn");
+ btn.disabled=true;
+ const tf=document.getElementById("timeframe").value;
+ setText("status","Mengambil data "+tf.toUpperCase()+" BTC dan GOLD...");
+ const results=await Promise.allSettled([
+  loadSymbol("BTCUSD","btc",tf),
+  loadSymbol("XAUUSD","gold",tf)
+ ]);
+ const labels=["BTC","GOLD"],messages=[];
+ results.forEach((r,i)=>{
+  if(r.status==="fulfilled")messages.push(labels[i]+": OK ("+r.value+" candle)");
+  else messages.push(labels[i]+": "+r.reason.message);
+ });
+ setText("status",messages.join(" | ")+" | Diperbarui "+new Date().toLocaleTimeString("id-ID"));
+ busy=false;btn.disabled=false;
+}
+document.getElementById("timeframe").addEventListener("change",()=>refreshAll(true));
+refreshAll(true);
+setInterval(()=>refreshAll(false),REFRESH_MS);
 </script>
-
 </body>
 </html>
 
