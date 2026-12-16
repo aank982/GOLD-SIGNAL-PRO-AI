@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -5,35 +6,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GOLD SIGNAL PRO AI</title>
 <style>
-:root{--bg:#101522;--panel:#202a3b;--gold:#f5c542;--muted:#aab3c5;--green:#27d49a;--red:#ff6b75}
+:root{--bg:#05080d;--panel:#111925;--gold:#B7FF00;--muted:#B7FF00;--green:#B7FF00;--red:#ff6b75}
 *{box-sizing:border-box}
-body{margin:0;padding:14px;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
-h1{text-align:center;color:var(--gold);font-size:23px;margin:10px 0 5px}
+body{margin:0;padding:14px;background:radial-gradient(circle at 8% 4%,rgba(0,110,255,.18),transparent 24%),radial-gradient(circle at 92% 7%,rgba(255,170,0,.16),transparent 22%),radial-gradient(circle at 50% 100%,rgba(0,255,90,.10),transparent 35%),var(--bg);color:#fff;font-family:Arial,sans-serif;position:relative;overflow-x:hidden}
+body:before{content:"₿";position:fixed;left:-28px;bottom:8px;font-size:150px;font-weight:900;color:rgba(0,160,255,.07);text-shadow:0 0 28px rgba(0,140,255,.22);pointer-events:none;z-index:0}
+body:after{content:"◆  ◆  ◆";position:fixed;right:-25px;top:42%;font-size:58px;letter-spacing:8px;color:rgba(255,190,0,.08);text-shadow:0 0 22px rgba(255,180,0,.22);transform:rotate(90deg);pointer-events:none;z-index:0}
+body>*{position:relative;z-index:1}
+.hero{position:relative;padding:14px 10px 13px;margin:-2px -2px 14px;border:1px solid #25ff38;border-radius:15px;background:linear-gradient(110deg,rgba(0,65,160,.26),rgba(0,0,0,.9) 32%,rgba(110,70,0,.25));box-shadow:0 0 18px rgba(0,255,55,.22),inset 0 0 22px rgba(0,170,255,.10);overflow:hidden}
+.hero:after{content:"₿     ◆     ₿";position:absolute;right:7px;top:4px;font-size:25px;letter-spacing:5px;color:rgba(255,194,0,.28);text-shadow:0 0 12px rgba(255,190,0,.55);pointer-events:none}
+.hero h1{font-size:25px;margin:2px 0 5px;text-shadow:0 0 8px #B7FF00,0 0 20px rgba(183,255,0,.55)}
+.coinrow{display:flex;justify-content:center;gap:12px;align-items:center;margin:2px 0 8px;font-size:23px}
+.coin{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:900;color:#fff;background:radial-gradient(circle at 30% 25%,#ffe88a,#f59b00 55%,#9c4a00);box-shadow:0 0 14px rgba(255,174,0,.5);border:1px solid #ffe06a}
+.goldmark{display:inline-block;color:#ffd33d;text-shadow:0 0 9px #ffae00,0 0 18px rgba(255,174,0,.6);font-size:24px}
+
+h1{text-align:center;color:var(--gold);font-size:23px;margin:10px 0 5px;text-shadow:0 0 9px rgba(183,255,0,.7)}
 .sub{text-align:center;color:var(--muted);font-size:12px;margin-bottom:15px}
-.card{background:var(--panel);padding:14px;margin:12px 0;border-radius:13px}
+.card{background:linear-gradient(145deg,rgba(14,24,37,.97),rgba(3,8,15,.98));color:#B7FF00;padding:14px;margin:12px 0;border-radius:13px;border:1px solid #36ff45;box-shadow:0 0 12px rgba(0,255,70,.20),inset 0 0 18px rgba(0,120,255,.07);position:relative;overflow:hidden}.card:after{content:"✦  ₿  ◆";position:absolute;right:8px;top:5px;font-size:17px;letter-spacing:5px;color:rgba(0,160,255,.15);pointer-events:none}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.name{color:#d6deeb;font-size:14px;font-weight:bold}
-.price{font-size:27px;color:var(--gold);margin:12px 0}
-.info{font-size:12px;color:#c0cad9;line-height:1.8;overflow-wrap:anywhere}
-.signal{text-align:center;font-size:19px;font-weight:bold;margin:12px 0;color:var(--gold)}
+.name{color:#B7FF00;font-size:14px;font-weight:bold}
+.price{font-size:27px;color:#B7FF00;margin:12px 0}
+.info{font-size:12px;color:#B7FF00;line-height:1.8;overflow-wrap:anywhere}
+.signal{text-align:center;font-size:19px;font-weight:bold;margin:12px 0;color:#B7FF00}
 .buy{color:var(--green)}.sell{color:var(--red)}
 select,button{width:100%;padding:13px;margin-top:10px;border-radius:9px;font-size:15px}
-select{background:var(--bg);color:white;border:1px solid var(--gold)}
-button{border:0;background:var(--gold);font-weight:bold;color:#161616}
+select{background:#05080d;color:#B7FF00;border:1px solid #B7FF00}
+button{border:0;background:#B7FF00;font-weight:bold;color:#101522}
 button:disabled{opacity:.55}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.metric{background:#151e2d;border-radius:9px;padding:10px}
-.metric small{display:block;color:var(--muted);font-size:11px}
+.metric{background:#080d14;color:#B7FF00;border:1px solid #263746;border-radius:9px;padding:10px}
+.metric small{display:block;color:#B7FF00;font-size:11px}
 .metric strong{display:block;margin-top:5px;font-size:15px;overflow-wrap:anywhere}
 canvas{width:100%;height:100px;display:block;margin-top:8px}
-.note{font-size:11px;color:var(--muted);line-height:1.6;margin:14px 2px}
-.status{font-size:12px;color:#c0cad9;line-height:1.7}
-.tag{font-size:10px;color:var(--muted)}
+.note{font-size:11px;color:#B7FF00;line-height:1.6;margin:14px 2px}
+.status{font-size:12px;color:#B7FF00;line-height:1.7}
+.tag{font-size:10px;color:#B7FF00}
 </style>
 </head>
 <body>
-<h1>GOLD SIGNAL PRO AI</h1>
-<div class="sub">ANALISIS PASAR & BACKTEST HISTORIS</div>
+<div class="hero">
+ <div class="coinrow"><span class="coin">₿</span><span class="goldmark">◆ ◆ ◆</span></div>
+ <h1>GOLD SIGNAL PRO AI</h1>
+ <div class="sub">SNIPER PRO • ANALISIS BTC & GOLD • BACKTEST HISTORIS</div>
+</div>
 
 <div class="card">
  <div class="name">PILIH TIMEFRAME</div>
@@ -46,12 +60,12 @@ canvas{width:100%;height:100px;display:block;margin-top:8px}
 </div>
 
 <div class="card">
- <div class="row"><div class="name">BITCOIN / USD</div><span class="tag" id="btcTime">Menunggu data</span></div>
+ <div class="row"><div class="name"><span class="coin" style="display:inline-grid;vertical-align:middle;margin-right:7px;width:27px;height:27px;font-size:17px">₿</span> BITCOIN / USD</div><span class="tag" id="btcTime">Menunggu data</span></div>
  <div class="price" id="btcPrice">$ --</div>
  <canvas id="btcChart" width="600" height="140"></canvas>
  <div class="signal" id="btcSignal">MENUNGGU DATA</div>
  <div class="grid">
-  <div class="metric"><small>EMA 50 / 100</small><strong id="btcEma">--</strong></div>
+  <div class="metric"><small>EMA 50 / 100 / EMA PANJANG</small><strong id="btcEma">--</strong></div>
   <div class="metric"><small>RSI 14</small><strong id="btcRsi">--</strong></div>
   <div class="metric"><small>STOP LOSS</small><strong id="btcSl">--</strong></div>
   <div class="metric"><small>TAKE PROFIT</small><strong id="btcTp">--</strong></div>
@@ -68,12 +82,12 @@ canvas{width:100%;height:100px;display:block;margin-top:8px}
 </div>
 
 <div class="card">
- <div class="row"><div class="name">GOLD / USD</div><span class="tag" id="goldTime">Menunggu data</span></div>
+ <div class="row"><div class="name"><span class="goldmark" style="margin-right:7px">◆</span> GOLD / USD</div><span class="tag" id="goldTime">Menunggu data</span></div>
  <div class="price" id="goldPrice">$ --</div>
  <canvas id="goldChart" width="600" height="140"></canvas>
  <div class="signal" id="goldSignal">MENUNGGU DATA</div>
  <div class="grid">
-  <div class="metric"><small>EMA 50 / 100</small><strong id="goldEma">--</strong></div>
+  <div class="metric"><small>EMA 50 / 100 / EMA PANJANG</small><strong id="goldEma">--</strong></div>
   <div class="metric"><small>RSI 14</small><strong id="goldRsi">--</strong></div>
   <div class="metric"><small>STOP LOSS</small><strong id="goldSl">--</strong></div>
   <div class="metric"><small>TAKE PROFIT</small><strong id="goldTp">--</strong></div>
@@ -94,7 +108,8 @@ canvas{width:100%;height:100px;display:block;margin-top:8px}
 </div>
 
 <div class="note">
-Data candle: BiQuote API. Harga berjalan memakai candle aktif bila tersedia; indikator dihitung dari candle yang sudah tutup. Pembaruan otomatis setiap 5 detik dan dilewati bila permintaan sebelumnya belum selesai. Backtest memakai candle historis yang tersedia, EMA 50/100, RSI 14, filter volume, SL berbasis ATR dan TP 1,5R. Hasil simulasi belum memasukkan spread, slippage, komisi, dan keterlambatan eksekusi; hasil bukan jaminan keuntungan. Aplikasi belum mengirim order ke Exness. Uji hanya di akun demo.
+<span style="color:#ffd34d;text-shadow:0 0 8px #ffae00">₿ BITCOIN</span> • <span style="color:#ffd34d;text-shadow:0 0 8px #ffae00">◆ GOLD</span><br>
+Data candle: BiQuote API. Harga berjalan memakai candle aktif bila tersedia; indikator dihitung dari candle yang sudah tutup. Pembaruan otomatis setiap 5 detik dan dilewati bila permintaan sebelumnya belum selesai. Backtest memakai candle historis yang tersedia, EMA 50/100/200, kemiringan tren, RSI 14, filter volume, SL ATR 1,2x dan TP 1,8x (1:1,5). Backtest ini masih sederhana dan belum memasukkan spread, slippage, komisi, swap, maupun detail tick intrabar; hasil bukan jaminan keuntungan dan target 90% bukan kepastian. Aplikasi belum mengirim order ke Exness. Uji hanya di akun demo.
 </div>
 
 <script>
@@ -147,49 +162,67 @@ function validBars(raw){
 function getSignal(bars){
  const closes=bars.map(b=>num(b.close));
  const volumes=bars.map(b=>num(b.tickVolume??b.volume??0)??0);
- const e50=ema(closes,50),e100=ema(closes,100),r=rsi(closes,14),a=atr(bars,14);
- if(e50===null||e100===null||r===null||a===null)return {signal:"BELUM ADA SINYAL",e50,e100,r,a,sl:null,tp:null,vol:0,avgVol:0};
+ const longPeriod=closes.length>=220?200:150;
+ const e50=ema(closes,50),e100=ema(closes,100),e200=ema(closes,longPeriod);
+ const e50prev=ema(closes.slice(0,-5),50);
+ const r=rsi(closes,14),a=atr(bars,14);
+ if(e50===null||e100===null||e200===null||e50prev===null||r===null||a===null)
+  return {signal:"BELUM ADA SINYAL",e50,e100,e200,longPeriod,r,a,sl:null,tp:null,vol:0,avgVol:0,reason:"Data candle belum cukup"};
  const avgVol=volumes.slice(-21,-1).reduce((x,y)=>x+y,0)/Math.max(1,volumes.slice(-21,-1).length);
  const vol=volumes[volumes.length-1];
  const price=closes[closes.length-1];
- let signal="BELUM ADA SINYAL";
- if(avgVol>0 && vol>=avgVol){
-  if(e50>e100 && price>e50 && r>=52 && r<70)signal="INDIKASI BUY";
-  else if(e50<e100 && price<e50 && r>30 && r<=48)signal="INDIKASI SELL";
- }
- const sl=signal==="INDIKASI BUY"?price-1.5*a:signal==="INDIKASI SELL"?price+1.5*a:null;
- const tp=signal==="INDIKASI BUY"?price+2.25*a:signal==="INDIKASI SELL"?price-2.25*a:null;
- return {signal,e50,e100,r,a,sl,tp,vol,avgVol};
+ const rising=e50>e50prev,falling=e50<e50prev;
+ // Volume dapat tidak tersedia pada sebagian feed. Jika tersedia, hindari lonjakan volume yang terlalu rendah.
+ const volumeOK=avgVol<=0 || vol>=avgVol*0.8;
+ const buyTrend=e50>e100 && e100>e200 && price>e50 && rising;
+ const sellTrend=e50<e100 && e100<e200 && price<e50 && falling;
+ let signal="BELUM ADA SINYAL",reason="Filter tren/RSI/volume belum kompak";
+ if(volumeOK && buyTrend && r>=53 && r<=67){
+  signal="INDIKASI BUY";reason="Tren naik kuat + RSI mendukung";
+ }else if(volumeOK && sellTrend && r>=33 && r<=47){
+  signal="INDIKASI SELL";reason="Tren turun kuat + RSI mendukung";
+ }else if(!volumeOK){reason="Volume belum mendukung";}
+ const risk=1.2*a;
+ const sl=signal==="INDIKASI BUY"?price-risk:signal==="INDIKASI SELL"?price+risk:null;
+ const tp=signal==="INDIKASI BUY"?price+1.8*a:signal==="INDIKASI SELL"?price-1.8*a:null;
+ return {signal,e50,e100,e200,longPeriod,r,a,sl,tp,vol,avgVol,reason};
 }
 function backtest(bars){
  const trades=[];
- const start=120;
- for(let i=start;i<bars.length-16;i++){
+ const start=170;
+ const horizon=20;
+ for(let i=start;i<bars.length-horizon;i++){
   const hist=bars.slice(0,i+1);
   const s=getSignal(hist);
-  if(s.signal==="BELUM ADA SINYAL"||!s.sl||!s.tp)continue;
+  if(s.signal==="BELUM ADA SINYAL"||s.sl===null||s.tp===null)continue;
   const entry=num(bars[i].close);
+  if(entry===null)continue;
   const side=s.signal==="INDIKASI BUY"?"buy":"sell";
+  const risk=Math.abs(entry-s.sl);
+  if(!risk)continue;
   let outcome=null;
-  for(let j=i+1;j<Math.min(i+16,bars.length);j++){
+  for(let j=i+1;j<=i+horizon;j++){
    const close=num(bars[j].close);
    const hi=num(bars[j].high)??close,lo=num(bars[j].low)??close;
    if(side==="buy"){
     const hitSL=lo<=s.sl,hitTP=hi>=s.tp;
-    if(hitSL&&hitTP){outcome=-1;break;}
+    // Jika SL dan TP tersentuh pada candle yang sama, hitung SL lebih dulu (asumsi konservatif).
     if(hitSL){outcome=-1;break;}
     if(hitTP){outcome=1.5;break;}
    }else{
     const hitSL=hi>=s.sl,hitTP=lo<=s.tp;
-    if(hitSL&&hitTP){outcome=-1;break;}
     if(hitSL){outcome=-1;break;}
     if(hitTP){outcome=1.5;break;}
    }
+   if(j===i+horizon && close!==null){
+    outcome=side==="buy"?(close-entry)/risk:(entry-close)/risk;
+   }
   }
   if(outcome!==null)trades.push(outcome);
-  i+=2;
+  // Hindari menghitung sinyal berdekatan yang saling tumpang tindih.
+  i+=horizon-1;
  }
- const wins=trades.filter(x=>x>0).length,losses=trades.length-wins;
+ const wins=trades.filter(x=>x>0).length,losses=trades.filter(x=>x<=0).length;
  return {total:trades.length,wins,losses,winRate:trades.length?wins/trades.length*100:0,net:trades.reduce((a,b)=>a+b,0)};
 }
 function setText(id,value){document.getElementById(id).textContent=value;}
@@ -205,7 +238,7 @@ function drawChart(id,bars){
   const x=8+i*(w-16)/(vals.length-1),y=h-8-((v-min)/range)*(h-16);
   if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
  });
- ctx.lineWidth=3;ctx.strokeStyle="#f5c542";ctx.stroke();
+ ctx.lineWidth=3;ctx.strokeStyle="#B7FF00";ctx.stroke();
 }
 function showBacktest(prefix,bt){
  setText(prefix+"Trades",String(bt.total));
@@ -217,14 +250,14 @@ function render(prefix,bars,liveBar){
  const s=getSignal(bars),last=liveBar||bars[bars.length-1],price=num(last.close);
  setText(prefix+"Price",price===null?"$ --":"$ "+fmt(price));
  setText(prefix+"Time",last.openTime?new Date(last.openTime).toLocaleTimeString("id-ID"):"Data terbaru");
- setText(prefix+"Ema",s.e50!==null&&s.e100!==null?fmt(s.e50)+" / "+fmt(s.e100):"--");
+ setText(prefix+"Ema",s.e50!==null&&s.e100!==null&&s.e200!==null?fmt(s.e50)+" / "+fmt(s.e100)+" / "+fmt(s.e200):"--");
  setText(prefix+"Rsi",s.r===null?"--":s.r.toFixed(1));
  setText(prefix+"Sl",s.sl===null?"--":fmt(s.sl));
  setText(prefix+"Tp",s.tp===null?"--":fmt(s.tp));
  const signalEl=document.getElementById(prefix+"Signal");
  signalEl.textContent=s.signal;
  signalEl.className="signal "+(s.signal==="INDIKASI BUY"?"buy":s.signal==="INDIKASI SELL"?"sell":"");
- setText(prefix+"Info","Tick volume: "+(s.vol||0).toFixed(0)+" | Rata-rata 20 candle: "+(s.avgVol||0).toFixed(0)+" | ATR 14: "+(s.a===null?"--":fmt(s.a))+" | Data candle tertutup: "+bars.length);
+ setText(prefix+"Info","EMA panjang: "+(s.longPeriod||"--")+" | Tick volume: "+(s.vol||0).toFixed(0)+" | Rata-rata 20 candle: "+(s.avgVol||0).toFixed(0)+" | ATR 14: "+(s.a===null?"--":fmt(s.a))+" | "+s.reason+" | SNIPER PRO | Candle tertutup: "+bars.length);
  drawChart(prefix+"Chart",bars);
  showBacktest(prefix,backtest(bars));
 }
@@ -266,4 +299,3 @@ setInterval(()=>refreshAll(false),REFRESH_MS);
 </script>
 </body>
 </html>
-
