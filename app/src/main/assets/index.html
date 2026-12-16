@@ -36,7 +36,14 @@ button{
 
 <h1>GOLD SIGNAL PRO AI</h1>
 <div class="sub">MARKET ANALYSIS - TIMEFRAME M1</div>
-
+<div class="card">
+  <div class="name">PILIH TIMEFRAME</div>
+  <select id="timeframe" onchange="refreshAll()">
+    <option value="1m">M1 - 1 Menit</option>
+    <option value="5m">M5 - 5 Menit</option>
+    <option value="15m">M15 - 15 Menit</option>
+  </select>
+</div>
 <div class="card">
  <div class="name">BITCOIN / USD</div>
  <div class="price" id="btcPrice">$ --</div>
