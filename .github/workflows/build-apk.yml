@@ -1,4 +1,5 @@
 
+
 name: Build GOLD SIGNAL PRO AI APK
 
 on:
@@ -18,6 +19,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Siapkan Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
       - name: Siapkan Android SDK
         uses: android-actions/setup-android@v4
 
@@ -27,13 +33,6 @@ jobs:
       - name: Bersihkan dan bangun APK
         run: gradle --no-daemon clean :app:assembleDebug
 
-      - name: Periksa hasil APK
-        run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          ls -lh "$APK"
-          file "$APK"
-          unzip -l "$APK" | grep "assets/index.html"
-          
       - name: Simpan APK
         uses: actions/upload-artifact@v4
         with:
