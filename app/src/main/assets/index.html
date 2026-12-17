@@ -110,7 +110,7 @@ function prepare(k){
 
 // ---------- Sinyal ----------
 // Parameter filter: ubah angka di sini untuk menyetel strategi, lalu muat ulang halaman
-const CFG={adx:18,vol:0.6,dist:2,buyRsi:[50,72],sellRsi:[28,50],slAtr:1.2,tpAtr:1.8};
+const CFG={adx:0,vol:0,dist:99,buyRsi:[0,100],sellRsi:[0,100],slAtr:1.2,tpAtr:1.8};
 function signalAt(d,i){
   if(i<200)return null;
   const c=d.c[i],a=d.atr[i];
