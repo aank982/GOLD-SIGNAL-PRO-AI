@@ -107,24 +107,29 @@ function signalAt(d,i){
 
 // ---------- Backtest ----------
 function backtest(d){
-  let w=0,l=0,net=0;
+  let w=0,l=0,net=0,streak=0,maxStreak=0,peak=0,maxDD=0;
+  const track=r=>{
+    net+=r;
+    if(r<0){streak++;maxStreak=Math.max(maxStreak,streak)}else streak=0;
+    peak=Math.max(peak,net);maxDD=Math.max(maxDD,peak-net);
+  };
   for(let i=200;i<d.c.length-1;i++){
     const s=signalAt(d,i);if(!s)continue;
     const buy=s.side==='BUY';
     for(let j=i+1;j<Math.min(d.c.length,i+61);j++){
       const hitSL=buy?d.l[j]<=s.sl:d.h[j]>=s.sl;
       const hitTP=buy?d.h[j]>=s.tp:d.l[j]<=s.tp;
-      if(hitSL){l++;net-=1;i=j;break}   // SL dihitung dulu jika keduanya tersentuh
-      if(hitTP){w++;net+=1.5;i=j;break}
+      if(hitSL){l++;track(-1);i=j;break}   // SL dihitung dulu jika keduanya tersentuh
+      if(hitTP){w++;track(1.5);i=j;break}
     }
   }
   const n=w+l;
-  return {n,w,l,rate:n?w/n*100:null,net};
+  return {n,w,l,rate:n?w/n*100:null,net,maxStreak,maxDD};
 }
 
 // ---------- Data ----------
 async function getKlines(symbol,tf){
-  const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${tf}&limit=300`);
+  const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${tf}&limit=1000`);
   if(!r.ok)throw new Error(`HTTP ${r.status} (${symbol} ${tf})`);
   return r.json();
 }
@@ -200,7 +205,10 @@ async function updateBacktest(){
       el.innerHTML=`${TFN[t]} - Transaksi<b>${r.n}</b>
         Win rate<b>${r.rate==null?'--':r.rate.toFixed(1)+'%'}</b>
         Menang / kalah<b>${r.w} / ${r.l}</b>
-        Hasil bersih<b class="${r.net>=0?'win':'loss'}">${r.net>=0?'+':''}${r.net.toFixed(1)}R</b>`;
+        Hasil bersih<b class="${r.net>=0?'win':'loss'}">${r.net>=0?'+':''}${r.net.toFixed(1)}R</b>
+        Loss beruntun maks<b>${r.maxStreak}x</b>
+        Drawdown maks<b class="loss">-${r.maxDD.toFixed(1)}R</b>
+        ${r.n<30?'<span class="loss">Sampel kecil (&lt;30 transaksi), hasil belum bisa dipercaya</span>':''}`;
     }catch(e){
       el.innerHTML=`${TFN[t]} - Transaksi<b class="loss">Gagal</b>${e.message}`;
     }
