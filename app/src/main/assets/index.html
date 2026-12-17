@@ -27,6 +27,7 @@ svg{width:100%;height:110px}
 .bt .box b{font-size:14px;margin:2px 0 6px}
 .win{color:var(--lime)!important}.loss{color:var(--red)!important}
 .foot{font-size:11px;color:var(--mut);line-height:1.5}
+input{width:100%;margin-top:6px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:15px}
 </style>
 </head>
 <body>
@@ -43,6 +44,17 @@ svg{width:100%;height:110px}
   </select>
   <button id="refresh">Perbarui sekarang</button>
   <button id="snd" style="background:var(--box);color:var(--txt);border:1px solid var(--line)">Bunyi sinyal: Mati</button>
+</div>
+
+<div class="card">
+  <b>Kalkulator lot</b>
+  <div class="grid" style="margin-top:8px">
+    <div class="box">Modal ($)<input id="cap" type="number" value="100" inputmode="decimal"></div>
+    <div class="box">Risiko per transaksi (%)<input id="rp" type="number" value="1" step="0.1" inputmode="decimal"></div>
+    <div class="box">Ukuran kontrak BTC<input id="cs-btc" type="number" value="1" inputmode="decimal"></div>
+    <div class="box">Ukuran kontrak Gold<input id="cs-gold" type="number" value="100" inputmode="decimal"></div>
+  </div>
+  <div class="foot">Ukuran kontrak berbeda tiap broker, cek di spesifikasi simbol broker kamu. Hitungan ini perkiraan dan belum termasuk spread.</div>
 </div>
 
 <div id="app"></div>
@@ -62,6 +74,14 @@ const TFS = ['1m','5m','15m'];
 const AI_URL = '';   // isi dengan alamat Worker Cloudflare, contoh: https://nama.akunmu.workers.dev
 const LIVE = {}, BT = {};
 const SEEN = {};let soundOn=false,actx=null;
+function calcLot(id,dist){
+  const g=k=>parseFloat(document.querySelector('#'+k).value);
+  const cap=g('cap'),rp=g('rp'),cs=g('cs-'+id);
+  if(!(cap>0&&rp>0&&cs>0&&dist>0))return '--';
+  const risk=cap*rp/100,lot=Math.floor(risk/(dist*cs)*100)/100;
+  if(lot>=0.01)return lot.toFixed(2)+' lot (risiko $'+risk.toFixed(2)+')';
+  return 'Terlalu kecil: 0.01 lot berisiko $'+(0.01*dist*cs).toFixed(2)+', lebih dari batas $'+risk.toFixed(2);
+}
 function alertSignal(text){
   const b=document.querySelector('#banner');
   b.textContent='SINYAL BARU: '+text;b.style.display='block';
@@ -166,6 +186,7 @@ function buildUI(){
       <div class="box">RSI 14<b id="${a.id}-r">--</b></div>
       <div class="box">Stop loss<b id="${a.id}-sl">--</b></div>
       <div class="box">Take profit<b id="${a.id}-tp">--</b></div>
+      <div class="box" style="grid-column:span 2">Lot disarankan<b id="${a.id}-lot">--</b></div>
     </div>
     <div class="note" id="${a.id}-n"></div>
     <button onclick="askAI('${a.id}')">Jelaskan sinyal</button>
@@ -204,6 +225,7 @@ async function updateLive(){
       $(`#${a.id}-r`).textContent=d.rsi[i].toFixed(1);
       $(`#${a.id}-sl`).textContent=s?fmt(s.sl,a.dec):'--';
       $(`#${a.id}-tp`).textContent=s?fmt(s.tp,a.dec):'--';
+      $(`#${a.id}-lot`).textContent=(s?'':'Perkiraan jika ada sinyal: ')+calcLot(a.id,s?Math.abs(s.entry-s.sl):CFG.slAtr*d.atr[i]);
       $(`#${a.id}-n`).textContent=`ATR 14: ${fmt(d.atr[i],a.dec)} | ADX: ${d.adx[i].toFixed(1)} | Candle tertutup: ${d.c.length}`;
       LIVE[a.id]={harga:price,sinyal:s?s.side:'tidak ada',sl:s?s.sl:null,tp:s?s.tp:null,
         ema50:d.e50[i],ema100:d.e100[i],ema200:d.e200[i],rsi:d.rsi[i],adx:d.adx[i],atr:d.atr[i]};
@@ -287,6 +309,11 @@ setInterval(updateLive,5000);
 setInterval(updateBacktest,120000);   // backtest terpisah dari update harga
 $('#refresh').onclick=()=>{updateLive();updateBacktest()};
 $('#tf').onchange=updateLive;
+['cap','rp','cs-btc','cs-gold'].forEach(k=>{
+  const el=$('#'+k);
+  try{const v=localStorage.getItem('gs_'+k);if(v)el.value=v}catch(e){}
+  el.oninput=()=>{try{localStorage.setItem('gs_'+k,el.value)}catch(e){}updateLive()};
+});
 $('#snd').onclick=()=>{
   soundOn=!soundOn;
   if(soundOn){
