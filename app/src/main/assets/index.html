@@ -1,328 +1,97 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gold Signal Pro AI</title>
-<style>
-:root{--bg:#0b1117;--card:#111a22;--box:#0a1016;--line:#1f2d38;--lime:#b6ff00;--txt:#dfe8ee;--mut:#8497a5;--red:#ff5c5c}
-*{box-sizing:border-box}
-body{margin:0;padding:14px;background:var(--bg);color:var(--txt);font-family:system-ui,sans-serif}
-h1{margin:6px 0 2px;text-align:center;color:var(--lime);font-size:24px}
-.sub{text-align:center;color:var(--mut);font-size:12px;margin-bottom:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
-select,button{width:100%;padding:14px;border-radius:12px;font-size:16px;margin-top:8px}
-select{background:var(--box);color:var(--txt);border:1px solid var(--lime)}
-button{background:var(--lime);color:#111;border:0;font-weight:700}
-.row{display:flex;justify-content:space-between;align-items:center}
-.price{font-size:30px;color:var(--lime);margin:8px 0}
-svg{width:100%;height:110px}
-.sig{text-align:center;font-size:22px;font-weight:700;margin:10px 0;color:var(--lime)}
-.sig.sell{color:var(--red)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
-.box{background:var(--box);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px;color:var(--mut)}
-.box b{display:block;color:var(--txt);font-size:15px;margin-top:4px}
-.note{font-size:12px;color:var(--lime);line-height:1.5}
-.bt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.bt .box b{font-size:14px;margin:2px 0 6px}
-.win{color:var(--lime)!important}.loss{color:var(--red)!important}
-.foot{font-size:11px;color:var(--mut);line-height:1.5}
-input{width:100%;margin-top:6px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:15px}
-</style>
-</head>
-<body>
-<div id="banner" style="display:none;position:sticky;top:0;z-index:5;background:var(--lime);color:#111;font-weight:700;text-align:center;padding:12px;border-radius:12px;margin-bottom:10px"></div>
-<h1>GOLD SIGNAL PRO AI</h1>
-<div class="sub">Analisis &amp; backtest BTC dan Gold</div>
 
-<div class="card">
-  <b>Pilih timeframe</b>
-  <select id="tf">
-    <option value="1m">M1 - 1 Menit</option>
-    <option value="5m">M5 - 5 Menit</option>
-    <option value="15m">M15 - 15 Menit</option>
-  </select>
-  <button id="refresh">Perbarui sekarang</button>
-  <button id="snd" style="background:var(--box);color:var(--txt);border:1px solid var(--line)">Bunyi sinyal: Mati</button>
-</div>
+// ===== AI ADAPTIF LOKAL — TAMBAHAN =====
+function adaptiveAI(id) {
+  const L = LIVE[id];
+  if (!L) return 'AI: Menunggu data harga dan indikator.';
 
-<div class="card">
-  <b>Kalkulator lot</b>
-  <div class="grid" style="margin-top:8px">
-    <div class="box">Modal ($)<input id="cap" type="number" value="100" inputmode="decimal"></div>
-    <div class="box">Risiko per transaksi (%)<input id="rp" type="number" value="1" step="0.1" inputmode="decimal"></div>
-    <div class="box">Ukuran kontrak BTC<input id="cs-btc" type="number" value="1" inputmode="decimal"></div>
-    <div class="box">Ukuran kontrak Gold<input id="cs-gold" type="number" value="100" inputmode="decimal"></div>
-  </div>
-  <div class="foot">Ukuran kontrak berbeda tiap broker, cek di spesifikasi simbol broker kamu. Hitungan ini perkiraan dan belum termasuk spread.</div>
-</div>
+  const tf = $('#tf').value;
+  const bt = (BT[id] || {})[TFN[tf]];
+  let score = 0;
+  const reasons = [];
 
-<div id="app"></div>
+  const up = L.ema50 > L.ema100 && L.ema100 > L.ema200;
+  const down = L.ema50 < L.ema100 && L.ema100 < L.ema200;
 
-<div class="card">
-  <b>Status sistem</b>
-  <div id="status" class="note">Memulai...</div>
-</div>
-<p class="foot">Data candle: Binance public API (BTCUSDT dan PAXGUSDT sebagai pengganti harga emas). Backtest memakai candle historis, tanpa spread, slippage, komisi, dan swap. Hasil backtest bukan jaminan keuntungan. Uji hanya di akun demo.</p>
-
-<script>
-const ASSETS = [
-  {id:'btc', name:'BITCOIN / USD', symbol:'BTCUSDT', dec:2},
-  {id:'gold', name:'GOLD / USD', symbol:'PAXGUSDT', dec:2}
-];
-const TFS = ['1m','5m','15m'];
-const AI_URL = '';   // isi dengan alamat Worker Cloudflare, contoh: https://nama.akunmu.workers.dev
-const LIVE = {}, BT = {};
-const SEEN = {};let soundOn=false,actx=null;
-function calcLot(id,dist){
-  const g=k=>parseFloat(document.querySelector('#'+k).value);
-  const cap=g('cap'),rp=g('rp'),cs=g('cs-'+id);
-  if(!(cap>0&&rp>0&&cs>0&&dist>0))return '--';
-  const risk=cap*rp/100,lot=Math.floor(risk/(dist*cs)*100)/100;
-  if(lot>=0.01)return lot.toFixed(2)+' lot (risiko $'+risk.toFixed(2)+')';
-  return 'Terlalu kecil: 0.01 lot berisiko $'+(0.01*dist*cs).toFixed(2)+', lebih dari batas $'+risk.toFixed(2);
-}
-function alertSignal(text){
-  const b=document.querySelector('#banner');
-  b.textContent='SINYAL BARU: '+text;b.style.display='block';
-  clearTimeout(alertSignal.t);alertSignal.t=setTimeout(()=>b.style.display='none',20000);
-  if(!soundOn)return;
-  try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
-  try{
-    const o=actx.createOscillator(),g=actx.createGain();
-    o.connect(g);g.connect(actx.destination);o.frequency.value=880;g.gain.value=0.2;
-    o.start();o.stop(actx.currentTime+0.4);
-  }catch(e){}
-}
-const TFN = {'1m':'M1','5m':'M5','15m':'M15'};
-const $ = s => document.querySelector(s);
-const fmt = (v,d=2) => v==null?'--':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
-
-// ---------- Indikator ----------
-function ema(v,p){const k=2/(p+1),o=[];v.forEach((x,i)=>o.push(i?x*k+o[i-1]*(1-k):x));return o}
-function rma(v,p){const o=[];v.forEach((x,i)=>o.push(i?(o[i-1]*(p-1)+x)/p:x));return o}
-function rsi(c,p=14){
-  const g=[0],l=[0];
-  for(let i=1;i<c.length;i++){const d=c[i]-c[i-1];g.push(Math.max(d,0));l.push(Math.max(-d,0))}
-  const ag=rma(g,p),al=rma(l,p);
-  return ag.map((x,i)=>al[i]===0?100:100-100/(1+x/al[i]));
-}
-function atr(h,l,c,p=14){
-  const tr=h.map((x,i)=>i?Math.max(x-l[i],Math.abs(x-c[i-1]),Math.abs(l[i]-c[i-1])):x-l[i]);
-  return rma(tr,p);
-}
-function adx(h,l,c,p=14){
-  const tr=[],pd=[],md=[];
-  for(let i=0;i<h.length;i++){
-    if(!i){tr.push(h[0]-l[0]);pd.push(0);md.push(0);continue}
-    const up=h[i]-h[i-1],dn=l[i-1]-l[i];
-    tr.push(Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])));
-    pd.push(up>dn&&up>0?up:0);md.push(dn>up&&dn>0?dn:0);
+  if (up) {
+    score += 25;
+    reasons.push('Susunan EMA mendukung tren naik.');
+  } else if (down) {
+    score += 25;
+    reasons.push('Susunan EMA mendukung tren turun.');
+  } else {
+    reasons.push('EMA belum menunjukkan tren yang seragam.');
   }
-  const t=rma(tr,p),a=rma(pd,p),b=rma(md,p);
-  const dx=t.map((x,i)=>{const P=100*a[i]/x,M=100*b[i]/x;return P+M===0?0:100*Math.abs(P-M)/(P+M)});
-  return rma(dx,p);
-}
-function prepare(k){
-  const c=k.map(x=>+x[4]),h=k.map(x=>+x[2]),l=k.map(x=>+x[3]),v=k.map(x=>+x[5]);
-  return {c,h,l,v,e50:ema(c,50),e100:ema(c,100),e200:ema(c,200),rsi:rsi(c),atr:atr(h,l,c),adx:adx(h,l,c)};
-}
 
-// ---------- Sinyal ----------
-// Parameter filter: ubah angka di sini untuk menyetel strategi, lalu muat ulang halaman
-const CFG={adx:18,vol:0.6,dist:2,buyRsi:[50,72],sellRsi:[28,50],slAtr:1.2,tpAtr:1.8};
-function signalAt(d,i){
-  if(i<200)return null;
-  const c=d.c[i],a=d.atr[i];
-  let av=0;for(let j=i-19;j<=i;j++)av+=d.v[j];av/=20;
-  if(d.adx[i]<CFG.adx||d.v[i]<av*CFG.vol||Math.abs(c-d.e50[i])>CFG.dist*a)return null;
-  const r=d.rsi[i];let side=null;
-  if(c>d.e50[i]&&d.e50[i]>d.e100[i]&&d.e100[i]>d.e200[i]&&r>=CFG.buyRsi[0]&&r<=CFG.buyRsi[1])side='BUY';
-  if(c<d.e50[i]&&d.e50[i]<d.e100[i]&&d.e100[i]<d.e200[i]&&r>=CFG.sellRsi[0]&&r<=CFG.sellRsi[1])side='SELL';
-  if(!side)return null;
-  const s=side==='BUY'?1:-1;
-  return {side,entry:c,sl:c-s*CFG.slAtr*a,tp:c+s*CFG.tpAtr*a};
-}
+  if (L.adx >= 25) {
+    score += 20;
+    reasons.push('Kekuatan tren cukup tinggi.');
+  } else if (L.adx >= CFG.adx) {
+    score += 10;
+    reasons.push('Kekuatan tren sedang.');
+  } else {
+    reasons.push('Tren lemah atau pasar sideways.');
+  }
 
-// ---------- Backtest ----------
-function backtest(d){
-  let w=0,l=0,net=0,streak=0,maxStreak=0,peak=0,maxDD=0;
-  const track=r=>{
-    net+=r;
-    if(r<0){streak++;maxStreak=Math.max(maxStreak,streak)}else streak=0;
-    peak=Math.max(peak,net);maxDD=Math.max(maxDD,peak-net);
-  };
-  for(let i=200;i<d.c.length-1;i++){
-    const s=signalAt(d,i);if(!s)continue;
-    const buy=s.side==='BUY';
-    for(let j=i+1;j<Math.min(d.c.length,i+61);j++){
-      const hitSL=buy?d.l[j]<=s.sl:d.h[j]>=s.sl;
-      const hitTP=buy?d.h[j]>=s.tp:d.l[j]<=s.tp;
-      if(hitSL){l++;track(-1);i=j;break}   // SL dihitung dulu jika keduanya tersentuh
-      if(hitTP){w++;track(CFG.tpAtr/CFG.slAtr);i=j;break}
+  if (up && L.rsi >= 50 && L.rsi <= 68) {
+    score += 20;
+    reasons.push('Momentum BUY mendukung.');
+  } else if (down && L.rsi >= 32 && L.rsi <= 50) {
+    score += 20;
+    reasons.push('Momentum SELL mendukung.');
+  } else {
+    reasons.push('Momentum belum mendukung dengan kuat.');
+  }
+
+  const distance = Math.abs(L.harga - L.ema50) / (L.atr || 1);
+  if (distance <= 1.5) {
+    score += 15;
+    reasons.push('Harga belum terlalu jauh dari EMA50.');
+  } else {
+    reasons.push('Harga cukup jauh dari EMA50; risiko mengejar harga.');
+  }
+
+  if (bt && bt.n >= 30) {
+    if (bt.net > 0 && bt.rate >= 50) {
+      score += 20;
+      reasons.push('Backtest timeframe ini menunjukkan hasil positif.');
+    } else if (bt.net <= 0) {
+      reasons.push('Backtest timeframe ini belum menunjukkan keunggulan.');
+    } else {
+      score += 5;
+      reasons.push('Hasil backtest masih perlu diperiksa.');
     }
+  } else {
+    reasons.push('Data backtest belum cukup untuk penilaian kuat.');
   }
-  const n=w+l;
-  return {n,w,l,rate:n?w/n*100:null,net,maxStreak,maxDD};
-}
 
-// ---------- Data ----------
-async function getKlines(symbol,tf){
-  const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${tf}&limit=1000`);
-  if(!r.ok)throw new Error(`HTTP ${r.status} (${symbol} ${tf})`);
-  return r.json();
-}
+  score = Math.min(100, score);
 
-// ---------- Tampilan ----------
-function buildUI(){
-  $('#app').innerHTML=ASSETS.map(a=>`
-  <div class="card" id="${a.id}">
-    <div class="row"><b>${a.name}</b><span class="foot" id="${a.id}-t">--</span></div>
-    <div class="price" id="${a.id}-p">--</div>
-    <svg id="${a.id}-c" viewBox="0 0 300 100" preserveAspectRatio="none"></svg>
-    <div class="sig" id="${a.id}-s">Memuat...</div>
-    <div class="grid">
-      <div class="box">EMA 50 / 100 / 200<b id="${a.id}-e">--</b></div>
-      <div class="box">RSI 14<b id="${a.id}-r">--</b></div>
-      <div class="box">Stop loss<b id="${a.id}-sl">--</b></div>
-      <div class="box">Take profit<b id="${a.id}-tp">--</b></div>
-      <div class="box" style="grid-column:span 2">Lot disarankan<b id="${a.id}-lot">--</b></div>
-    </div>
-    <div class="note" id="${a.id}-n"></div>
-    <button onclick="askAI('${a.id}')">Jelaskan sinyal</button>
-    <div class="note" id="${a.id}-ai" style="white-space:pre-wrap;color:var(--txt);margin:10px 0"></div>
-    <b>Backtest ${a.id.toUpperCase()} - semua timeframe</b>
-    <div class="bt">${TFS.map(t=>`
-      <div class="box" id="${a.id}-bt-${t}">${TFN[t]} - Transaksi<b>Memuat...</b></div>`).join('')}
-    </div>
-  </div>`).join('');
-}
-
-function drawChart(id,closes){
-  const pts=closes.slice(-80),mn=Math.min(...pts),mx=Math.max(...pts),rg=mx-mn||1;
-  const p=pts.map((v,i)=>`${(i/(pts.length-1)*300).toFixed(1)},${(95-(v-mn)/rg*90).toFixed(1)}`).join(' ');
-  $(`#${id}-c`).innerHTML=`<polyline points="${p}" fill="none" stroke="#b6ff00" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
-}
-
-let liveBusy=false;
-async function updateLive(){
-  if(liveBusy)return;          // lewati jika permintaan sebelumnya belum selesai
-  liveBusy=true;
-  const tf=$('#tf').value,st=[];
-  for(const a of ASSETS){
-    try{
-      const raw=await getKlines(a.symbol,tf);
-      const price=+raw[raw.length-1][4];
-      const d=prepare(raw.slice(0,-1));     // indikator hanya dari candle tertutup
-      const i=d.c.length-1,s=signalAt(d,i);
-      $(`#${a.id}-p`).textContent='$ '+fmt(price,a.dec);
-      $(`#${a.id}-t`).textContent=new Date().toLocaleTimeString('id-ID');
-      drawChart(a.id,raw.map(x=>+x[4]));
-      const el=$(`#${a.id}-s`);
-      el.textContent=s?(s.side==='BUY'?'SINYAL BELI':'SINYAL JUAL'):'BELUM ADA SINYAL';
-      el.className='sig'+(s&&s.side==='SELL'?' sell':'');
-      $(`#${a.id}-e`).textContent=[d.e50[i],d.e100[i],d.e200[i]].map(v=>fmt(v,a.dec)).join(' / ');
-      $(`#${a.id}-r`).textContent=d.rsi[i].toFixed(1);
-      $(`#${a.id}-sl`).textContent=s?fmt(s.sl,a.dec):'--';
-      $(`#${a.id}-tp`).textContent=s?fmt(s.tp,a.dec):'--';
-      $(`#${a.id}-lot`).textContent=(s?'':'Perkiraan jika ada sinyal: ')+calcLot(a.id,s?Math.abs(s.entry-s.sl):CFG.slAtr*d.atr[i]);
-      $(`#${a.id}-n`).textContent=`ATR 14: ${fmt(d.atr[i],a.dec)} | ADX: ${d.adx[i].toFixed(1)} | Candle tertutup: ${d.c.length}`;
-      LIVE[a.id]={harga:price,sinyal:s?s.side:'tidak ada',sl:s?s.sl:null,tp:s?s.tp:null,
-        ema50:d.e50[i],ema100:d.e100[i],ema200:d.e200[i],rsi:d.rsi[i],adx:d.adx[i],atr:d.atr[i]};
-      if(s){
-        const key=s.side+raw[raw.length-2][0];
-        if(SEEN[a.id+tf]!==key){SEEN[a.id+tf]=key;alertSignal(a.name+' - '+(s.side==='BUY'?'BELI':'JUAL')+' ('+TFN[tf]+')')}
-      }
-      st.push(`${a.id.toUpperCase()}: OK`);
-    }catch(e){
-      st.push(`${a.id.toUpperCase()}: GAGAL - ${e.message}`);
-      $(`#${a.id}-s`).textContent='Data gagal dimuat';
-    }
+  let verdict = 'TUNGGU';
+  if (L.sinyal !== 'tidak ada' && score >= 75) {
+    verdict = 'KONDISI LEBIH MENDUKUNG';
+  } else if (L.sinyal !== 'tidak ada' && score >= 55) {
+    verdict = 'WASPADA — KONFIRMASI LAGI';
+  } else if (L.sinyal === 'tidak ada') {
+    verdict = 'BELUM ADA SINYAL';
   }
-  $('#status').textContent=st.join(' | ')+' | Diperbarui '+new Date().toLocaleTimeString('id-ID');
-  liveBusy=false;
+
+  return [
+    'AI ADAPTIF LOKAL',
+    'Nilai kualitas kondisi: ' + score + '/100',
+    'Penilaian: ' + verdict,
+    'Arah indikator: ' + (up ? 'NAIK' : down ? 'TURUN' : 'BELUM JELAS'),
+    '',
+    ...reasons.map((x, i) => (i + 1) + '. ' + x),
+    '',
+    'Sinyal dasar: ' + L.sinyal.toUpperCase(),
+    'Timeframe: ' + TFN[tf],
+    'Catatan: skor ini bukan probabilitas menang dan bukan jaminan profit. AI ini mengevaluasi indikator dan hasil backtest; belum merupakan model machine learning yang belajar sendiri.'
+  ].join('\n');
 }
 
-let btBusy=false;
-async function updateBacktest(){
-  if(btBusy)return;
-  btBusy=true;
-  for(const a of ASSETS)for(const t of TFS){
-    const el=$(`#${a.id}-bt-${t}`);
-    try{
-      const r=backtest(prepare(await getKlines(a.symbol,t)));
-      (BT[a.id]=BT[a.id]||{})[TFN[t]]=r;
-      el.innerHTML=`${TFN[t]} - Transaksi<b>${r.n}</b>
-        Win rate<b>${r.rate==null?'--':r.rate.toFixed(1)+'%'}</b>
-        Menang / kalah<b>${r.w} / ${r.l}</b>
-        Hasil bersih<b class="${r.net>=0?'win':'loss'}">${r.net>=0?'+':''}${r.net.toFixed(1)}R</b>
-        Loss beruntun maks<b>${r.maxStreak}x</b>
-        Drawdown maks<b class="loss">-${r.maxDD.toFixed(1)}R</b>
-        ${r.n<30?'<span class="loss">Sampel kecil (&lt;30 transaksi), hasil belum bisa dipercaya</span>':''}`;
-    }catch(e){
-      el.innerHTML=`${TFN[t]} - Transaksi<b class="loss">Gagal</b>${e.message}`;
-    }
-  }
-  btBusy=false;
+// Menggunakan analisis lokal, tanpa API berbayar.
+async function askAI(id) {
+  const out = $('#' + id + '-ai');
+  out.textContent = adaptiveAI(id);
 }
-
-function explainLocal(id){
-  const L=LIVE[id];
-  if(!L)return 'Data belum siap, coba lagi sebentar.';
-  const p=[];
-  const up=L.ema50>L.ema100&&L.ema100>L.ema200,dn=L.ema50<L.ema100&&L.ema100<L.ema200;
-  p.push('Tren: '+(up?'naik (EMA 50 > 100 > 200).':dn?'turun (EMA 50 < 100 < 200).':'belum jelas, EMA belum berurutan.'));
-  p.push('Momentum: RSI '+L.rsi.toFixed(1)+(L.rsi>70?' (jenuh beli, rawan berbalik).':L.rsi<30?' (jenuh jual, rawan berbalik).':L.rsi>=50?' (condong naik).':' (condong turun).'));
-  p.push('Kekuatan tren: ADX '+L.adx.toFixed(1)+(L.adx>=CFG.adx?' (cukup kuat).':' (di bawah batas '+CFG.adx+', pasar cenderung sideways).'));
-  const dist=Math.abs(L.harga-L.ema50)/L.atr;
-  p.push('Jarak harga ke EMA50: '+dist.toFixed(1)+'x ATR'+(dist>CFG.dist?' (terlalu jauh, hindari mengejar harga).':' (masih wajar).'));
-  p.push(L.sinyal==='tidak ada'?'Hasil: belum ada sinyal karena syarat filter belum terpenuhi semua.':'Hasil: sinyal '+L.sinyal+'. Pakai SL dan TP sesuai angka di kartu.');
-  const rows=Object.entries(BT[id]||{});
-  if(rows.length){
-    const tot=rows.reduce((s,x)=>s+x[1].n,0),net=rows.reduce((s,x)=>s+x[1].net,0);
-    const worst=rows.reduce((a,x)=>x[1].maxDD>a[1].maxDD?x:a);
-    p.push('Backtest: total '+tot+' transaksi, hasil bersih '+net.toFixed(1)+'R.'+(tot<30?' Sampel masih kecil, belum bisa dipercaya.':''));
-    p.push('Drawdown terbesar: '+worst[1].maxDD.toFixed(1)+'R di '+worst[0]+'.');
-  }
-  p.push('Catatan: ini penjelasan berbasis aturan, bukan prediksi atau jaminan untung. Uji di akun demo.');
-  return p.join('\n');
-}
-
-async function askAI(id){
-  const out=$(`#${id}-ai`);
-  if(!AI_URL){out.textContent=explainLocal(id);return}
-  const L=LIVE[id];
-  if(!L){out.textContent='Data belum siap, coba lagi sebentar.';return}
-  out.textContent='AI sedang menganalisis...';
-  try{
-    const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({data:{aset:id,timeframe:$('#tf').value,live:L,backtest:BT[id]||{},filter:CFG}})});
-    const j=await r.json();
-    out.textContent=j.text||'Tidak ada jawaban.';
-  }catch(e){out.textContent='Gagal menghubungi AI: '+e.message}
-}
-
-buildUI();
-updateLive();
-updateBacktest();
-setInterval(updateLive,5000);
-setInterval(updateBacktest,120000);   // backtest terpisah dari update harga
-$('#refresh').onclick=()=>{updateLive();updateBacktest()};
-$('#tf').onchange=updateLive;
-['cap','rp','cs-btc','cs-gold'].forEach(k=>{
-  const el=$('#'+k);
-  try{const v=localStorage.getItem('gs_'+k);if(v)el.value=v}catch(e){}
-  el.oninput=()=>{try{localStorage.setItem('gs_'+k,el.value)}catch(e){}updateLive()};
-});
-$('#snd').onclick=()=>{
-  soundOn=!soundOn;
-  if(soundOn){
-    if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
-    if(actx.state==='suspended')actx.resume();
-    try{navigator.vibrate&&navigator.vibrate(100)}catch(e){}
-  }
-  $('#snd').textContent='Bunyi sinyal: '+(soundOn?'Nyala':'Mati');
-};
-</script>
-</body>
-</html>
+// ===== AKHIR TAMBAHAN AI =====
