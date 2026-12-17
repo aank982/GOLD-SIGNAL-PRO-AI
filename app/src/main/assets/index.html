@@ -57,6 +57,8 @@ const ASSETS = [
   {id:'gold', name:'GOLD / USD', symbol:'PAXGUSDT', dec:2}
 ];
 const TFS = ['1m','5m','15m'];
+const AI_URL = '';   // isi dengan alamat Worker Cloudflare, contoh: https://nama.akunmu.workers.dev
+const LIVE = {}, BT = {};
 const TFN = {'1m':'M1','5m':'M5','15m':'M15'};
 const $ = s => document.querySelector(s);
 const fmt = (v,d=2) => v==null?'--':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -92,17 +94,19 @@ function prepare(k){
 }
 
 // ---------- Sinyal ----------
+// Parameter filter: ubah angka di sini untuk menyetel strategi, lalu muat ulang halaman
+const CFG={adx:18,vol:0.6,dist:2,buyRsi:[50,72],sellRsi:[28,50],slAtr:1.2,tpAtr:1.8};
 function signalAt(d,i){
   if(i<200)return null;
   const c=d.c[i],a=d.atr[i];
   let av=0;for(let j=i-19;j<=i;j++)av+=d.v[j];av/=20;
-  if(d.adx[i]<20||d.v[i]<av*0.8||Math.abs(c-d.e50[i])>1.5*a)return null;
-  let side=null;
-  if(c>d.e50[i]&&d.e50[i]>d.e100[i]&&d.e100[i]>d.e200[i]&&d.rsi[i]>=52&&d.rsi[i]<=70)side='BUY';
-  if(c<d.e50[i]&&d.e50[i]<d.e100[i]&&d.e100[i]<d.e200[i]&&d.rsi[i]<=48&&d.rsi[i]>=30)side='SELL';
+  if(d.adx[i]<CFG.adx||d.v[i]<av*CFG.vol||Math.abs(c-d.e50[i])>CFG.dist*a)return null;
+  const r=d.rsi[i];let side=null;
+  if(c>d.e50[i]&&d.e50[i]>d.e100[i]&&d.e100[i]>d.e200[i]&&r>=CFG.buyRsi[0]&&r<=CFG.buyRsi[1])side='BUY';
+  if(c<d.e50[i]&&d.e50[i]<d.e100[i]&&d.e100[i]<d.e200[i]&&r>=CFG.sellRsi[0]&&r<=CFG.sellRsi[1])side='SELL';
   if(!side)return null;
   const s=side==='BUY'?1:-1;
-  return {side,entry:c,sl:c-s*1.2*a,tp:c+s*1.8*a};
+  return {side,entry:c,sl:c-s*CFG.slAtr*a,tp:c+s*CFG.tpAtr*a};
 }
 
 // ---------- Backtest ----------
@@ -120,7 +124,7 @@ function backtest(d){
       const hitSL=buy?d.l[j]<=s.sl:d.h[j]>=s.sl;
       const hitTP=buy?d.h[j]>=s.tp:d.l[j]<=s.tp;
       if(hitSL){l++;track(-1);i=j;break}   // SL dihitung dulu jika keduanya tersentuh
-      if(hitTP){w++;track(1.5);i=j;break}
+      if(hitTP){w++;track(CFG.tpAtr/CFG.slAtr);i=j;break}
     }
   }
   const n=w+l;
@@ -149,6 +153,8 @@ function buildUI(){
       <div class="box">Take profit<b id="${a.id}-tp">--</b></div>
     </div>
     <div class="note" id="${a.id}-n"></div>
+    <button onclick="askAI('${a.id}')">Jelaskan dengan AI</button>
+    <div class="note" id="${a.id}-ai" style="white-space:pre-wrap;color:var(--txt);margin:10px 0"></div>
     <b>Backtest ${a.id.toUpperCase()} - semua timeframe</b>
     <div class="bt">${TFS.map(t=>`
       <div class="box" id="${a.id}-bt-${t}">${TFN[t]} - Transaksi<b>Memuat...</b></div>`).join('')}
@@ -184,6 +190,8 @@ async function updateLive(){
       $(`#${a.id}-sl`).textContent=s?fmt(s.sl,a.dec):'--';
       $(`#${a.id}-tp`).textContent=s?fmt(s.tp,a.dec):'--';
       $(`#${a.id}-n`).textContent=`ATR 14: ${fmt(d.atr[i],a.dec)} | ADX: ${d.adx[i].toFixed(1)} | Candle tertutup: ${d.c.length}`;
+      LIVE[a.id]={harga:price,sinyal:s?s.side:'tidak ada',sl:s?s.sl:null,tp:s?s.tp:null,
+        ema50:d.e50[i],ema100:d.e100[i],ema200:d.e200[i],rsi:d.rsi[i],adx:d.adx[i],atr:d.atr[i]};
       st.push(`${a.id.toUpperCase()}: OK`);
     }catch(e){
       st.push(`${a.id.toUpperCase()}: GAGAL - ${e.message}`);
@@ -202,6 +210,7 @@ async function updateBacktest(){
     const el=$(`#${a.id}-bt-${t}`);
     try{
       const r=backtest(prepare(await getKlines(a.symbol,t)));
+      (BT[a.id]=BT[a.id]||{})[TFN[t]]=r;
       el.innerHTML=`${TFN[t]} - Transaksi<b>${r.n}</b>
         Win rate<b>${r.rate==null?'--':r.rate.toFixed(1)+'%'}</b>
         Menang / kalah<b>${r.w} / ${r.l}</b>
@@ -214,6 +223,20 @@ async function updateBacktest(){
     }
   }
   btBusy=false;
+}
+
+async function askAI(id){
+  const out=$(`#${id}-ai`);
+  if(!AI_URL){out.textContent='Alamat AI belum diisi. Isi AI_URL di index.html dengan alamat Worker kamu.';return}
+  const L=LIVE[id];
+  if(!L){out.textContent='Data belum siap, coba lagi sebentar.';return}
+  out.textContent='AI sedang menganalisis...';
+  try{
+    const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({data:{aset:id,timeframe:$('#tf').value,live:L,backtest:BT[id]||{},filter:CFG}})});
+    const j=await r.json();
+    out.textContent=j.text||'Tidak ada jawaban.';
+  }catch(e){out.textContent='Gagal menghubungi AI: '+e.message}
 }
 
 buildUI();
