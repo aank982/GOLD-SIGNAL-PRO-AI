@@ -142,8 +142,12 @@ function atr(bars,period=14){
  return tr.slice(-period).reduce((a,b)=>a+b,0)/period;
 }
 function validBars(raw){
- return raw.filter(b=>num(b.close)!==null)
- .sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));
+ return raw.filter(b =>
+  b &&
+  Number.isFinite(Date.parse(b.openTime)) &&
+  ["open","high","low","close"].every(k=>num(b[k])!==null)
+ ).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
+}
 }
 function adx(bars,period=14){
  if(bars.length<period*2+2)return null;
@@ -174,7 +178,7 @@ function adx(bars,period=14){
 function getSignal(bars,asset="BTCUSD"){
  const closes=bars.map(b=>num(b.close));
  const volumes=bars.map(b=>num(b.tickVolume??b.volume??0)??0);
- const longPeriod=closes.length>=220?200:150;
+ const longPeriod=closes.length>=220?200:closes.length>=150?150:100;
  const e50=ema(closes,50),e100=ema(closes,100),e200=ema(closes,longPeriod);
  const e50prev=ema(closes.slice(0,-5),50);
  const e100prev=ema(closes.slice(0,-5),100);
@@ -268,20 +272,21 @@ function drawChart(id,bars){
  });
 }
 function showTimeframeBacktest(prefix,tf,bt){
- const key=prefix+tf;
+ const label=({"1m":"M1","5m":"M5","15m":"M15"})[tf]||tf;
+ const key=prefix+label;
  setText(key+"Trades",String(bt.total));
  setText(key+"Win",bt.total?bt.winRate.toFixed(1)+"%":"Belum ada sinyal");
  setText(key+"WL",bt.wins+" / "+bt.losses);
  setText(key+"R",(bt.net>=0?"+":"")+bt.net.toFixed(1)+"R");
 }
-async function loadBacktestOne(symbol,prefix,tf){
- const response=await fetch(BASE+symbol+"/ohlc?interval="+encodeURIComponent(tf)+"&limit=500",{cache:"no-store"});
+ function loadBacktestOne(symbol,prefix,tf){
+ const responseasync=await fetch(BASE+symbol+"/ohlc?interval="+encodeURIComponent(tf)+"&limit=500",{cache:"no-store"});
  if(!response.ok)throw new Error("HTTP "+response.status);
  const data=await response.json();
  if(!data||!Array.isArray(data.bars))throw new Error("Format candle tidak sesuai");
  const bars=validBars(data.bars).filter(b=>!b.isOpen);
- if(bars.length<190)throw new Error("Data historis kurang ("+bars.length+" candle)");
- showTimeframeBacktest(prefix,tf.toUpperCase(),backtest(bars,symbol));
+ if(bars.length<100)throw new Error("Data historis kurang ("+bars.length+" candle)");
+ showTimeframeBacktest(prefix,tf,backtest(bars,symbol));
 }
 async function refreshAllBacktests(force=false){
  if(statsBusy||(!force&&Date.now()-lastStatsAt<60000))return;
